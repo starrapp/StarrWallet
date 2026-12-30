@@ -135,7 +135,7 @@ export default function ContactsScreen() {
             ListFooterComponent={
               contacts.length > 0 ? (
                 <Text variant="bodySmall" color={colors.text.muted} style={[styles.note, { marginTop: spacing.lg }]}>
-                  Contacts are saved on this device only. They are not part of your recovery phrase.
+                  Contacts sync between the devices that use this wallet.
                 </Text>
               ) : undefined
             }

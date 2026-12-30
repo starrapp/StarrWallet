@@ -1,8 +1,8 @@
 /**
  * Add or Edit Contact Screen
  *
- * Params: `id` to edit a saved contact, or `address` to start a new one from a
- * payment.
+ * Params: `id` to edit a saved contact, or `address` (a Lightning address) to
+ * start a new one from a payment.
  */
 
 import React, { useState, useMemo } from 'react';
@@ -13,7 +13,7 @@ import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { Ionicons } from '@expo/vector-icons';
 import { ContentColumn } from '@/components';
 import { Button, Text, Input } from '@/components/ui';
-import { BreezService } from '@/services/breez';
+import { BreezService, formatSdkError } from '@/services/breez';
 import { useWalletStore } from '@/stores/walletStore';
 import { useContactsStore } from '@/stores/contactsStore';
 import { useColors } from '@/contexts';
@@ -22,7 +22,7 @@ import { useResponsive } from '@/hooks';
 
 const MAX_NAME_LENGTH = 40;
 
-/** The address to store, or an error. A contact is a reusable destination, not a one-time invoice. */
+/** The Lightning address to store, or an error. The SDK's contacts hold Lightning addresses only. */
 async function checkAddress(input: string): Promise<{ address: string } | { error: string }> {
   let parsed;
   try {
@@ -34,14 +34,11 @@ async function checkAddress(input: string): Promise<{ address: string } | { erro
     case 'lnurl_pay':
       if (parsed.address) return { address: parsed.address };
       break;
-    case 'bitcoin_address':
-    case 'spark_address':
-      return { address: parsed.address };
     case 'bolt11_invoice':
     case 'spark_invoice':
-      return { error: 'An invoice works only once. Enter a Lightning, Bitcoin or Spark address.' };
+      return { error: 'An invoice works only once. Enter a Lightning address (name@domain).' };
   }
-  return { error: 'Enter a Lightning address (name@domain), a Bitcoin address or a Spark address.' };
+  return { error: 'Enter a Lightning address (name@domain).' };
 }
 
 export default function ContactEditScreen() {
@@ -77,11 +74,11 @@ export default function ContactEditScreen() {
         setAddressError(checked.error);
         return;
       }
-      if (existing) updateContact(existing.id, trimmedName, checked.address);
-      else addContact(trimmedName, checked.address);
+      if (existing) await updateContact(existing.id, trimmedName, checked.address);
+      else await addContact(trimmedName, checked.address);
       router.back();
     } catch (err) {
-      setAddressError(err instanceof Error ? err.message : String(err));
+      setAddressError(formatSdkError(err));
     } finally {
       setIsSaving(false);
     }
@@ -95,8 +92,9 @@ export default function ContactEditScreen() {
         text: 'Delete',
         style: 'destructive',
         onPress: () => {
-          removeContact(existing.id);
-          router.back();
+          removeContact(existing.id)
+            .then(() => router.back())
+            .catch((err) => Alert.alert('Could not delete contact', formatSdkError(err)));
         },
       },
     ]);
@@ -157,8 +155,8 @@ export default function ContactEditScreen() {
               error={nameError || undefined}
             />
             <Input
-              label="Address"
-              placeholder="name@domain, Bitcoin or Spark address"
+              label="Lightning address"
+              placeholder="name@domain"
               value={address}
               onChangeText={(text) => {
                 setAddress(text);
@@ -167,7 +165,6 @@ export default function ContactEditScreen() {
               autoCapitalize="none"
               autoCorrect={false}
               keyboardType="email-address"
-              multiline
               leftIcon={<Ionicons name="flash" size={20} color={colors.text.muted} />}
               error={addressError || undefined}
             />
@@ -183,7 +180,7 @@ export default function ContactEditScreen() {
               <Button title="Delete contact" variant="danger" size="md" onPress={handleDelete} disabled={isSaving} />
             )}
             <Text variant="bodySmall" color={colors.text.muted} style={styles.note}>
-              Contacts are saved on this device only. They are not part of your recovery phrase.
+              Contacts sync between the devices that use this wallet.
             </Text>
           </KeyboardAwareScrollView>
         </ContentColumn>

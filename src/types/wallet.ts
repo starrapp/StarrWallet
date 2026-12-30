@@ -64,6 +64,15 @@ export interface LightningAddress {
   lnurl: string;
 }
 
+// Saved payment recipient (Breez SDK contacts, synced between this wallet's devices)
+export interface Contact {
+  id: string;
+  name: string;
+  /** A Lightning address (name@domain). */
+  address: string;
+  createdAt: Date;
+}
+
 // Unclaimed on-chain deposit (from Breez listUnclaimedDeposits)
 export interface UnclaimedDeposit {
   txid: string;

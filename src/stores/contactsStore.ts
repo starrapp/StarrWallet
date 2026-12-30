@@ -1,42 +1,31 @@
 /**
  * Contacts Store
  *
- * Saved payment recipients. They are kept on this device only, in
- * AsyncStorage: there is no account and no server, so they are not part of the
- * recovery phrase and do not come back after a reinstall.
+ * Saved payment recipients: a name and a Lightning address. The Breez SDK
+ * stores them and syncs them between the devices that use this wallet, so
+ * there is no server of ours. This store is the in-memory copy the UI reads.
  */
 
 import { create } from 'zustand';
-import { persist, createJSONStorage } from 'zustand/middleware';
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import * as Crypto from 'expo-crypto';
+import { BreezService } from '@/services/breez';
+import type { Contact } from '@/types/wallet';
 
-export interface Contact {
-  id: string;
-  name: string;
-  /** A Lightning address, a Bitcoin address or a Spark address. */
-  address: string;
-  createdAt: number;
-}
+export type { Contact };
 
-/**
- * The form of an address that two spellings of the same destination share.
- * Lightning addresses and bech32 addresses ignore case; base58 does not.
- */
+/** Lightning addresses ignore case. */
 export function contactKey(address: string): string {
-  const trimmed = address.trim();
-  if (trimmed.includes('@') || /^(bc1|tb1|bcrt1|sp1|spark1|sprt1|sparkrt1)/i.test(trimmed)) {
-    return trimmed.toLowerCase();
-  }
-  return trimmed;
+  return address.trim().toLowerCase();
 }
 
 interface ContactsState {
   contacts: Contact[];
-  /** Throws when the address already belongs to another contact. */
-  addContact: (name: string, address: string) => Contact;
-  updateContact: (id: string, name: string, address: string) => void;
-  removeContact: (id: string) => void;
+  /** Reads the contacts from the SDK. Needs an initialized wallet. */
+  load: () => Promise<void>;
+  /** Rejects when the address already belongs to another contact. */
+  addContact: (name: string, address: string) => Promise<void>;
+  updateContact: (id: string, name: string, address: string) => Promise<void>;
+  removeContact: (id: string) => Promise<void>;
+  /** Forgets the in-memory copy, for a locked or removed wallet. */
   clear: () => void;
 }
 
@@ -48,40 +37,47 @@ function assertFree(contacts: Contact[], address: string, exceptId?: string) {
 
 const byName = (a: Contact, b: Contact) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' });
 
-export const useContactsStore = create<ContactsState>()(persist(
-  (set, get) => ({
-    contacts: [],
+// A load that started before a clear must not bring the old wallet's contacts back.
+let generation = 0;
 
-    addContact: (name, address) => {
-      assertFree(get().contacts, address);
-      const contact: Contact = {
-        id: Crypto.randomUUID(),
-        name: name.trim(),
-        address: address.trim(),
-        createdAt: Date.now(),
-      };
-      set({ contacts: [...get().contacts, contact].sort(byName) });
-      return contact;
-    },
+export const useContactsStore = create<ContactsState>()((set, get) => ({
+  contacts: [],
 
-    updateContact: (id, name, address) => {
-      assertFree(get().contacts, address, id);
-      set({
-        contacts: get().contacts
-          .map((c) => (c.id === id ? { ...c, name: name.trim(), address: address.trim() } : c))
-          .sort(byName),
-      });
-    },
-
-    removeContact: (id) => set({ contacts: get().contacts.filter((c) => c.id !== id) }),
-
-    clear: () => set({ contacts: [] }),
-  }),
-  {
-    name: 'starr-contacts',
-    storage: createJSONStorage(() => AsyncStorage),
+  load: async () => {
+    const current = generation;
+    const contacts = await BreezService.listContacts();
+    if (current === generation) set({ contacts: contacts.sort(byName) });
   },
-));
+
+  addContact: async (name, address) => {
+    assertFree(get().contacts, address);
+    const contact = await BreezService.addContact(name.trim(), address.trim());
+    set({ contacts: [...get().contacts.filter((c) => c.id !== contact.id), contact].sort(byName) });
+  },
+
+  updateContact: async (id, name, address) => {
+    assertFree(get().contacts, address, id);
+    const contact = await BreezService.updateContact(id, name.trim(), address.trim());
+    set({ contacts: get().contacts.map((c) => (c.id === id ? contact : c)).sort(byName) });
+  },
+
+  removeContact: async (id) => {
+    await BreezService.deleteContact(id);
+    set({ contacts: get().contacts.filter((c) => c.id !== id) });
+  },
+
+  clear: () => {
+    generation += 1;
+    set({ contacts: [] });
+  },
+}));
+
+// A sync can bring contacts added on another device.
+BreezService.on('sync', () => {
+  useContactsStore.getState().load().catch((err) => {
+    console.error('[Contacts] Failed to load contacts:', err);
+  });
+});
 
 /** The saved contact for an address, if there is one. */
 export function useContactFor(address: string | undefined): Contact | undefined {

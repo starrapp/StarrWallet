@@ -4,6 +4,7 @@ import * as FileSystem from 'expo-file-system';
 import { captureException } from '@/services/logging';
 import type {
   Balance,
+  Contact,
   LightningPayment,
   Invoice,
   LightningAddress,
@@ -50,6 +51,7 @@ import {
   SdkEvent_Tags,
   SuccessActionProcessed_Tags,
   type BreezSdkInterface,
+  type Contact as SdkContact,
   type DepositClaimError,
   type InputType,
   type LightningAddressInfo,
@@ -135,6 +137,15 @@ export function formatSdkError(err: unknown): string {
     case SdkError_Tags.OptimizationCancelled:
       return 'Optimization was cancelled';
   }
+}
+
+function mapContact(contact: SdkContact): Contact {
+  return {
+    id: contact.id,
+    name: contact.name,
+    address: contact.paymentIdentifier,
+    createdAt: new Date(Number(contact.createdAt) * 1000),
+  };
 }
 
 export type PaymentEventHandler = (payment: LightningPayment) => void;
@@ -367,6 +378,35 @@ class BreezServiceImpl {
     const info = await sdk.registerLightningAddress({ username, description });
     this.assertCurrent(sdk);
     return this.mapLightningAddress(info);
+  }
+
+  // The SDK keeps contacts in its own storage and syncs them between the
+  // devices that use this wallet.
+  async listContacts(): Promise<Contact[]> {
+    const sdk = this.requireSdk();
+    const pageSize = 100;
+    const contacts: Contact[] = [];
+    for (let offset = 0; ; offset += pageSize) {
+      const page = await sdk.listContacts({ offset, limit: pageSize });
+      this.assertCurrent(sdk);
+      contacts.push(...page.map(mapContact));
+      if (page.length < pageSize) return contacts;
+    }
+  }
+
+  async addContact(name: string, address: string): Promise<Contact> {
+    const sdk = this.requireSdk();
+    return mapContact(await sdk.addContact({ name, paymentIdentifier: address }));
+  }
+
+  async updateContact(id: string, name: string, address: string): Promise<Contact> {
+    const sdk = this.requireSdk();
+    return mapContact(await sdk.updateContact({ id, name, paymentIdentifier: address }));
+  }
+
+  async deleteContact(id: string): Promise<void> {
+    const sdk = this.requireSdk();
+    await sdk.deleteContact(id);
   }
 
   async getLightningAddress(): Promise<LightningAddress | null> {

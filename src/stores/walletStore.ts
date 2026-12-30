@@ -8,6 +8,7 @@
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useContactsStore } from './contactsStore';
 import { BreezService, formatSdkError } from '@/services/breez';
 import { captureException } from '@/services/logging';
 import { BREEZ_CONFIG } from '@/config';
@@ -171,6 +172,10 @@ export const useWalletStore = create<WalletState>()(persist(
             sortAscending: false,
           }),
         ]);
+
+        useContactsStore.getState().load().catch((err) => {
+          console.error('[WalletStore] Failed to load contacts:', err);
+        });
 
         // Fetch BTC price in background (non-blocking)
         get().fetchBtcPrice();
@@ -446,6 +451,7 @@ export const useWalletStore = create<WalletState>()(persist(
         BreezService.off('lightningAddress', lightningAddressListener);
         lightningAddressListener = null;
       }
+      useContactsStore.getState().clear();
       set({ ...initialWalletState });
     },
 

@@ -59,16 +59,9 @@ function recipientOf(parsed: ParsedInput | null): string | undefined {
   return undefined;
 }
 
-// A destination that can be paid again, so it can be saved as a contact.
+// The Lightning address of the destination: the only kind a contact can hold.
 function reusableAddressOf(parsed: ParsedInput | null): string | undefined {
-  switch (parsed?.type) {
-    case 'bitcoin_address':
-    case 'spark_address':
-      return parsed.address;
-    case 'lnurl_pay':
-      return parsed.address;
-  }
-  return undefined;
+  return parsed?.type === 'lnurl_pay' ? parsed.address : undefined;
 }
 
 export default function SendScreen() {

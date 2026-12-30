@@ -231,7 +231,7 @@ export const useWalletSession = create<WalletSessionState>()((set, get) => {
         try {
           await BreezService.shutdown();
           await KeychainService.clearAllData();
-          // Contacts belong to the removed wallet's owner.
+          // The in-memory copy; the SDK's storage holds the contacts themselves.
           useContactsStore.getState().clear();
         } catch (error) {
           // Staying locked is the only safe outcome: the seed may still be on
