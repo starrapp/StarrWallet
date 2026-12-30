@@ -281,7 +281,6 @@ export default function ReceiveScreen() {
         },
         segmentRow: {
           flexDirection: 'row',
-          flexWrap: 'wrap',
           paddingHorizontal: isCompactScreen ? spacing.xs : spacing.sm,
           paddingVertical: isCompactScreen ? spacing.xs : spacing.sm,
           gap: isCompactScreen ? spacing.xs : spacing.sm,
@@ -290,8 +289,8 @@ export default function ReceiveScreen() {
           alignSelf: 'center',
         },
         segmentButton: {
-          flexBasis: '48%',
-          flexGrow: 1,
+          // Three ways to receive, side by side.
+          flex: 1,
           paddingVertical: isCompactScreen ? spacing.sm : spacing.md,
           paddingHorizontal: spacing.sm,
           minHeight: isCompactScreen ? 84 : 92,
