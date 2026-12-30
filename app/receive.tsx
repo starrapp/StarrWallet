@@ -4,7 +4,7 @@
  * Create Lightning invoices and claim unclaimed on-chain deposits.
  */
 
-import React, { useState, useMemo, useCallback } from 'react';
+import React, { useState, useMemo, useCallback, useEffect, useRef } from 'react';
 import {
   View,
   StyleSheet,
@@ -57,6 +57,15 @@ export default function ReceiveScreen() {
     claimDeposit,
     lightningAddress,
   } = useWalletStore();
+  // The "payment received" card is drawn behind this modal. Close the modal
+  // when a payment arrives so the person waiting here sees it.
+  const incomingPaymentId = useWalletStore((s) => s.incomingPayment?.id);
+  const incomingPaymentIdAtOpen = useRef(incomingPaymentId);
+  useEffect(() => {
+    if (incomingPaymentId && incomingPaymentId !== incomingPaymentIdAtOpen.current && router.canGoBack()) {
+      router.back();
+    }
+  }, [incomingPaymentId, router]);
   const [receiveMode, setReceiveMode] = useState<ReceiveMode>('lightning');
   const [amount, setAmount] = useState('');
   const [description, setDescription] = useState('');

@@ -41,6 +41,9 @@ async function checkAddress(input: string): Promise<{ address: string } | { erro
     case 'spark_invoice':
       return { error: 'An invoice works only once. Enter a Lightning address (name@domain).' };
   }
+  if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(input.trim())) {
+    return { error: 'This Lightning address was not found. Check the spelling and try again.' };
+  }
   return { error: 'Enter a Lightning address (name@domain).' };
 }
 

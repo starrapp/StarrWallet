@@ -5,7 +5,7 @@
  * this wallet's chat identity.
  */
 
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { View, StyleSheet, FlatList, TouchableOpacity, ActivityIndicator } from 'react-native';
 import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -23,6 +23,12 @@ function ChatRow({ conversation, onPress }: { conversation: Conversation; onPres
   const name = useChatName(conversation.peer);
   const unread = useChatStore((s) => unreadCount(conversation, s.lastRead[conversation.peer]));
   const last = conversation.messages[conversation.messages.length - 1];
+  // The age is worked out when the row draws. Redraw so it does not go stale.
+  const [, setTick] = useState(0);
+  useEffect(() => {
+    const timer = setInterval(() => setTick((n) => n + 1), 30_000);
+    return () => clearInterval(timer);
+  }, []);
   return (
     <TouchableOpacity style={[rowStyles.row, { borderBottomColor: colors.border.subtle }]} onPress={onPress}>
       <View style={[rowStyles.avatar, { backgroundColor: colors.background.secondary }]}>

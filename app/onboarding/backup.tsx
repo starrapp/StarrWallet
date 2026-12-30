@@ -204,7 +204,7 @@ export default function BackupVerificationScreen() {
         <ScrollView
           style={styles.scrollView}
           contentContainerStyle={styles.scrollContent}
-          showsVerticalScrollIndicator={false}
+          showsVerticalScrollIndicator
         >
           {/* Header */}
           <View style={styles.header}>

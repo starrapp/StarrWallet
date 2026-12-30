@@ -380,6 +380,8 @@ export const useWalletStore = create<WalletState>()(persist(
     sendPayment: async (prepared: PrepareSendResult) => {
       const payment = await BreezService.sendPreparedPayment(prepared.id);
       get().refreshBalance();
+      // Payment events only carry incoming payments, so list the send here.
+      get().refreshRecentPayments();
       return payment;
     },
 
