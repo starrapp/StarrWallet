@@ -20,6 +20,7 @@
 import * as SecureStore from 'expo-secure-store';
 import * as LocalAuthentication from 'expo-local-authentication';
 import * as Crypto from 'expo-crypto';
+import * as Device from 'expo-device';
 import * as bip39 from 'bip39';
 import { runOsPrompt } from '@/utils/osPrompt';
 
@@ -34,12 +35,26 @@ const BASE_OPTIONS: SecureStore.SecureStoreOptions = {
   keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY,
 };
 
+/**
+ * TEST ONLY. Cloud simulators have no Face ID or fingerprint enrolled and no
+ * way to enrol one, so the wallet could not be created there at all. With this
+ * on, the phrase is stored without the biometric guard and no prompt is shown.
+ *
+ * Two conditions, both required: the build sets the flag (only the `simulator`
+ * profile in eas.json does), and the app is running on a simulator or
+ * emulator. On a real phone it is always off, whatever the build says.
+ */
+export const BIOMETRICS_BYPASSED_FOR_TESTING =
+  process.env.EXPO_PUBLIC_TEST_NO_BIOMETRICS === '1' && Device.isDevice === false;
+
 // Auth-guarded options — native biometric / device-passcode on every read.
-const AUTH_OPTIONS: SecureStore.SecureStoreOptions = {
-  keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY,
-  requireAuthentication: true,
-  authenticationPrompt: 'Authenticate to access your wallet',
-};
+const AUTH_OPTIONS: SecureStore.SecureStoreOptions = BIOMETRICS_BYPASSED_FOR_TESTING
+  ? BASE_OPTIONS
+  : {
+    keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY,
+    requireAuthentication: true,
+    authenticationPrompt: 'Authenticate to access your wallet',
+  };
 
 /** No wallet has ever been created on this device. Onboarding is the answer. */
 export class NoWalletError extends Error {
@@ -88,6 +103,7 @@ class KeychainServiceImpl {
    * Throws a user-friendly error if not.
    */
   async requireAuthentication(): Promise<void> {
+    if (BIOMETRICS_BYPASSED_FOR_TESTING) return;
     const hasHardware = await LocalAuthentication.hasHardwareAsync();
     if (!hasHardware) {
       throw new Error('This device does not support biometric authentication.');
@@ -179,6 +195,7 @@ class KeychainServiceImpl {
    * Authenticate user via biometric or device passcode.
    */
   async authenticateUser(promptMessage?: string): Promise<boolean> {
+    if (BIOMETRICS_BYPASSED_FOR_TESTING) return true;
     const result = await runOsPrompt(() =>
       LocalAuthentication.authenticateAsync({
         promptMessage: promptMessage || 'Authenticate to continue',

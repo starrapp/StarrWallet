@@ -40,6 +40,9 @@
       "extends": "base",
       "distribution": "internal",
       "environment": "production",
+      "env": {
+        "EXPO_PUBLIC_TEST_NO_BIOMETRICS": "1"
+      },
       "ios": {
         "simulator": true
       },
