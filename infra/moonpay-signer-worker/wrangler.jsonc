@@ -4,7 +4,7 @@
   "compatibility_date": "2026-10-01",
   "vars": {
     // Starr's MoonPay publishable key (pk_live_...). Not a secret: it is part of every buy link.
-    "MOONPAY_PUBLISHABLE_KEY": "",
+    "MOONPAY_PUBLISHABLE_KEY": "pk_live_Tdc0BhIo7uIk8v9MOtWNxVJHr1WCEm",
     // The buy widget. Use https://buy-sandbox.moonpay.com with test keys.
     "MOONPAY_BASE_URL": "https://buy.moonpay.com",
     "MOONPAY_THEME": "dark",
