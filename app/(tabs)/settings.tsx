@@ -22,6 +22,7 @@ import { ContentColumn } from '@/components';
 import type { BitcoinUnit, FiatCurrency, MaxDepositClaimFeeSetting } from '@/types/wallet';
 import { useWalletStore } from '@/stores/walletStore';
 import { useContactsStore } from '@/stores/contactsStore';
+import { usePosStore } from '@/stores/posStore';
 import { BREEZ_CONFIG } from '@/config';
 import { useTheme, useColors } from '@/contexts';
 import { spacing, layout } from '@/theme';
@@ -84,6 +85,7 @@ export default function SettingsScreen() {
   const { isTabletWidth } = useResponsive();
   const { settings, updateSettings, lightningAddress, isLoadingLightningAddress } = useWalletStore();
   const contactCount = useContactsStore((s) => s.contacts.length);
+  const posSaleCount = usePosStore((s) => s.sales.length);
   const { mode: themeMode, setMode: setThemeMode, isDark } = useTheme();
   const colors = useColors();
   const styles = useMemo(() => createSettingsStyles(colors), [colors]);
@@ -202,11 +204,11 @@ export default function SettingsScreen() {
               />
             </View>
 
-            {!!BREEZ_CONFIG.LNURL_DOMAIN && (
-              <View style={styles.section}>
-                <Text variant="labelMedium" color={colors.text.muted} style={styles.sectionLabel}>
-                Receive
-                </Text>
+            <View style={styles.section}>
+              <Text variant="labelMedium" color={colors.text.muted} style={styles.sectionLabel}>
+              Receive
+              </Text>
+              {!!BREEZ_CONFIG.LNURL_DOMAIN && (
                 <SettingsItem
                   icon="at"
                   title="Lightning Address"
@@ -217,8 +219,17 @@ export default function SettingsScreen() {
                   }
                   onPress={() => router.push('/lightning-address')}
                 />
-              </View>
-            )}
+              )}
+              <SettingsItem
+                icon="storefront"
+                title="Point of sale"
+                subtitle={
+                  posSaleCount === 0 ? 'Charge customers over Lightning'
+                    : posSaleCount === 1 ? '1 sale' : `${posSaleCount} sales`
+                }
+                onPress={() => router.push('/pos')}
+              />
+            </View>
 
             {/* Deposits / On-chain Section */}
             <View style={styles.section}>

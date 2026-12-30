@@ -9,6 +9,7 @@ import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useContactsStore } from './contactsStore';
+import { usePosStore } from './posStore';
 import { BreezService, formatSdkError } from '@/services/breez';
 import { captureException } from '@/services/logging';
 import { BREEZ_CONFIG } from '@/config';
@@ -452,6 +453,8 @@ export const useWalletStore = create<WalletState>()(persist(
         lightningAddressListener = null;
       }
       useContactsStore.getState().clear();
+      // Items and sales belong to the wallet that is going away.
+      usePosStore.getState().clear();
       set({ ...initialWalletState });
     },
 

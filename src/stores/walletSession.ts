@@ -42,6 +42,7 @@ import {
 import { BreezService, formatSdkError } from '@/services/breez/BreezService';
 import { useWalletStore } from './walletStore';
 import { useContactsStore } from './contactsStore';
+import { usePosStore } from './posStore';
 
 /** What the gate should be showing. The only part screens read. */
 export type SessionStatus =
@@ -233,6 +234,8 @@ export const useWalletSession = create<WalletSessionState>()((set, get) => {
           await KeychainService.clearAllData();
           // The in-memory copy; the SDK's storage holds the contacts themselves.
           useContactsStore.getState().clear();
+          // The point of sale items and sales are stored on this device, so this erases them.
+          usePosStore.getState().clear();
         } catch (error) {
           // Staying locked is the only safe outcome: the seed may still be on
           // the device.
