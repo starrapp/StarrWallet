@@ -13,7 +13,7 @@
     "lint": "eslint ."
   },
   "dependencies": {
-    "@breeztech/breez-sdk-spark-react-native": "^0.26.1",
+    "@breeztech/breez-sdk-spark-react-native": "^0.32.0",
     "@expo/vector-icons": "^15.0.3",
     "@react-native-async-storage/async-storage": "^3.1.1",
     "@react-native-async-storage/expo-with-async-storage": "^1.0.0",

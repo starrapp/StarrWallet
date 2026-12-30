@@ -24,6 +24,7 @@ import type {
 // - Url: generic URL, not a payment type
 import {
   AesSuccessActionDataResult_Tags,
+  Bolt11InvoiceDescription,
   connect,
   defaultConfig,
   DepositClaimError_Tags,
@@ -32,6 +33,7 @@ import {
   ListPaymentsRequest as SdkListPaymentsRequest,
   LnurlPayRequest,
   MaxFee,
+  MaxOnchainFee,
   Network,
   OnchainConfirmationSpeed,
   PaymentDetails_Tags,
@@ -113,7 +115,15 @@ export function formatSdkError(err: unknown): string {
     case SdkError_Tags.RefundReplacementFeeTooLow:
       return `A refund is already pending at ${err.inner.pendingFeeSats} sats: a replacement must pay at least ${err.inner.requiredFeeSats} sats`;
     case SdkError_Tags.InsufficientCpfpFunds:
-      return `Insufficient CPFP funding: need at least ${err.inner.requiredSat} sats`;
+      return `Insufficient CPFP funding: need at least ${err.inner.requiredSats} sats`;
+    case SdkError_Tags.DepositTooSmall:
+      return 'This deposit is too small to claim: after the network fee, the amount left is below the minimum. Try again when fees are lower.';
+    case SdkError_Tags.ConversionAmountOutOfRange:
+      return `Amount out of range: ${err.inner.reason}`;
+    case SdkError_Tags.CrossChainDisabled:
+      return 'Cross-chain payments are not enabled';
+    case SdkError_Tags.TokenAllowance:
+      return 'Token allowance error';
     case SdkError_Tags.CrossChainAmountOutOfRange:
       return `Amount out of range: ${err.inner.reason}`;
     case SdkError_Tags.CrossChainRouteUnavailable:
@@ -307,11 +317,14 @@ class BreezServiceImpl {
 
     const receiveResponse = await sdk.receivePayment({
       paymentMethod: ReceivePaymentMethod.Bolt11Invoice.new({
-        description: description ?? 'Starr Wallet Payment',
+        description: Bolt11InvoiceDescription.Memo.new({
+          memo: description ?? 'Starr Wallet Payment',
+        }),
         amountSats,
         expirySecs: expireSeconds,
         paymentHash: undefined,
         receiverIdentityPublicKey: undefined,
+        preimage: undefined,
       }),
     });
 
@@ -576,7 +589,10 @@ class BreezServiceImpl {
       await sdk.claimDeposit({
         txid,
         vout,
-        maxFee: maxFeeSats != null ? MaxFee.Fixed.new({ amount: maxFeeSats }) : undefined,
+        maxFee:
+          maxFeeSats != null
+            ? MaxFee.create({ onchain: MaxOnchainFee.Fixed.new({ amount: maxFeeSats }) })
+            : undefined,
       });
     } catch (error) {
       console.error('[BreezService] claimDeposit failed:', error);
@@ -609,6 +625,8 @@ class BreezServiceImpl {
         return `Fee too high (${error.inner.requiredFeeSats} sats required)`;
       case DepositClaimError_Tags.MissingUtxo:
         return 'UTXO not found';
+      case DepositClaimError_Tags.DepositTooSmall:
+        return 'This deposit is too small to claim: after the network fee, the amount left is below the minimum. Try again when fees are lower.';
       case DepositClaimError_Tags.Generic:
         return formatKnownSparkError(error.inner.message) ?? error.inner.message;
       default:
@@ -617,20 +635,25 @@ class BreezServiceImpl {
   }
 
   private buildMaxDepositClaimFee(setting?: MaxDepositClaimFeeSetting): MaxFeeType | undefined {
+    const onchain = this.buildMaxOnchainFee(setting);
+    return onchain ? MaxFee.create({ onchain }) : undefined;
+  }
+
+  private buildMaxOnchainFee(setting?: MaxDepositClaimFeeSetting): MaxOnchainFee | undefined {
     if (!setting) return undefined;
-    // MaxFee.Fixed(0) effectively prevents any auto-claim (fee always exceeds 0).
-    if (setting.type === 'disabled') return MaxFee.Fixed.new({ amount: 0n });
+    // Fixed(0) effectively prevents any auto-claim (fee always exceeds 0).
+    if (setting.type === 'disabled') return MaxOnchainFee.Fixed.new({ amount: 0n });
     switch (setting.type) {
       case 'conservative':
-        return MaxFee.Rate.new({ satPerVbyte: 1n });
+        return MaxOnchainFee.Rate.new({ satPerVbyte: 1n });
       case 'network_recommended':
-        return MaxFee.NetworkRecommended.new({
+        return MaxOnchainFee.NetworkRecommended.new({
           leewaySatPerVbyte: BigInt(setting.leewaySatPerVbyte ?? 1),
         });
       case 'rate':
-        return MaxFee.Rate.new({ satPerVbyte: BigInt(setting.satPerVbyte ?? 10) });
+        return MaxOnchainFee.Rate.new({ satPerVbyte: BigInt(setting.satPerVbyte ?? 10) });
       case 'fixed':
-        return MaxFee.Fixed.new({ amount: BigInt(setting.amountSats ?? 1000) });
+        return MaxOnchainFee.Fixed.new({ amount: BigInt(setting.amountSats ?? 1000) });
       default:
         return undefined;
     }
