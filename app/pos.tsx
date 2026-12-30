@@ -241,7 +241,10 @@ export default function PosScreen() {
                 }}
                 keyboardType={entryCurrency === SATS ? 'number-pad' : 'decimal-pad'}
                 returnKeyType="done"
-                onSubmitEditing={addTypedAmount}
+                // Done on an empty field only closes the keypad.
+                onSubmitEditing={() => {
+                  if (amountText.trim()) addTypedAmount();
+                }}
                 leftIcon={<Ionicons name="calculator" size={20} color={colors.text.muted} />}
               />
               <Button

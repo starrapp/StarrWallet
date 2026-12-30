@@ -7,7 +7,8 @@ import type { BitcoinUnit } from '@/types/wallet';
  * Format satoshis with thousands separator
  */
 export const formatSats = (sats: bigint): string => {
-  return sats.toLocaleString('en-US');
+  // Grouped by hand: the phone's JavaScript engine does not group a bigint.
+  return sats.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
 };
 
 export interface FormattedAmount {

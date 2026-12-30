@@ -174,9 +174,11 @@ export default function ConversationScreen() {
             <Text variant="titleMedium" color={colors.text.primary} numberOfLines={1}>
               {name}
             </Text>
-            <Text variant="labelSmall" color={colors.text.muted} numberOfLines={1}>
-              {shortNpub(pubkey)}
-            </Text>
+            {name !== shortNpub(pubkey) && (
+              <Text variant="labelSmall" color={colors.text.muted} numberOfLines={1}>
+                {shortNpub(pubkey)}
+              </Text>
+            )}
           </View>
           {contact && (
             <Button

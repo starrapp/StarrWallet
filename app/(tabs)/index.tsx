@@ -256,6 +256,14 @@ export default function HomeScreen() {
                 Starr
               </Text>
             </View>
+            <TouchableOpacity
+              onPress={() => router.push('/settings')}
+              hitSlop={12}
+              accessibilityRole="button"
+              accessibilityLabel="Settings"
+            >
+              <Ionicons name="settings-outline" size={24} color={colors.text.primary} />
+            </TouchableOpacity>
           </View>
 
           <ScrollView

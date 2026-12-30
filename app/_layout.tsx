@@ -139,6 +139,7 @@ function RootLayoutInner() {
               presentation: 'modal',
             }}
           />
+          <Stack.Screen name="settings" />
           <Stack.Screen
             name="pos"
             options={{

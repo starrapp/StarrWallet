@@ -154,6 +154,9 @@ export default function SettingsScreen() {
         <ContentColumn style={{ flex: 1 }} maxWidth={isTabletWidth ? 980 : undefined}>
           {/* Header */}
           <View style={styles.header}>
+            <TouchableOpacity onPress={() => router.back()} hitSlop={12} accessibilityLabel="Back">
+              <Ionicons name="chevron-back" size={26} color={colors.text.primary} />
+            </TouchableOpacity>
             <Text variant="headlineMedium" color={colors.text.primary}>
               Settings
             </Text>
@@ -711,6 +714,9 @@ const createSettingsStyles = (colors: ColorTheme) => StyleSheet.create({
     flex: 1,
   },
   header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.md,
   },
@@ -719,7 +725,7 @@ const createSettingsStyles = (colors: ColorTheme) => StyleSheet.create({
   },
   scrollContent: {
     padding: spacing.lg,
-    paddingBottom: layout.tabBarHeight + spacing.xl,
+    paddingBottom: spacing.xl,
   },
   section: {
     marginBottom: spacing.xl,
