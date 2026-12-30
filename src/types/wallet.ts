@@ -38,6 +38,8 @@ export interface LightningPayment {
   comment?: string;
   // Lightning Address paid by an LNURL-pay send
   recipient?: string;
+  // Address on another chain that a USDC or USDT send was delivered to
+  stablecoinAddress?: string;
   successAction?: LnurlSuccessAction;
   timestamp: Date;
   completedAt?: Date;

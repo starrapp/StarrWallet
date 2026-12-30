@@ -134,6 +134,16 @@ export function PaymentDetailsContent({
             </Text>
           </>
         )}
+        {payment.stablecoinAddress && (
+          <>
+            <Text variant="labelMedium" color={colors.text.muted} style={[styles.label, { marginTop: spacing.sm }]}>
+              To
+            </Text>
+            <Text variant="bodyMedium" color={colors.text.primary}>
+              {payment.stablecoinAddress}
+            </Text>
+          </>
+        )}
         {payment.recipient && (
           <>
             <Text variant="labelMedium" color={colors.text.muted} style={[styles.label, { marginTop: spacing.sm }]}>

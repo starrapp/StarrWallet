@@ -31,6 +31,7 @@ import {
   Bolt11InvoiceDescription,
   connect,
   ConversionChain_Tags,
+  ConversionInfo_Tags,
   CrossChainFeeMode,
   CrossChainRouteFilter,
   defaultConfig,
@@ -1209,6 +1210,7 @@ class BreezServiceImpl {
     let preimage: string | undefined;
     let comment: string | undefined;
     let recipient: string | undefined;
+    let stablecoinAddress: string | undefined;
     let successAction: LnurlSuccessAction | undefined;
 
     if (payment.details) {
@@ -1234,6 +1236,10 @@ class BreezServiceImpl {
         case PaymentDetails_Tags.Spark:
           description = payment.details.inner.invoiceDetails?.description ?? undefined;
           invoice = payment.details.inner.invoiceDetails?.invoice;
+          // On a receive this is the wallet's own deposit address, so only sends show it.
+          if (type === 'send' && payment.details.inner.conversionInfo?.tag === ConversionInfo_Tags.Orchestra) {
+            stablecoinAddress = payment.details.inner.conversionInfo.inner.recipientAddress;
+          }
           if (payment.details.inner.htlcDetails) {
             paymentHash = payment.details.inner.htlcDetails.paymentHash;
             preimage = payment.details.inner.htlcDetails.preimage ?? undefined;
@@ -1269,6 +1275,7 @@ class BreezServiceImpl {
       preimage,
       comment,
       recipient,
+      stablecoinAddress,
       successAction,
       timestamp,
       completedAt: status === 'completed' ? timestamp : undefined,

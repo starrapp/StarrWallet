@@ -46,12 +46,21 @@ const INVOICE_EXPIRY_SECS = 600;
 const PRICE_REFRESH_TIMEOUT_MS = 3000;
 const NO_TIP: TipChoice = { kind: 'none' };
 
-/** The freshest rate there is. A refresh that fails or is slow leaves the price the wallet has. */
+const PRICE_FRESH_MS = 60_000;
+
+/**
+ * The rate to charge at. A price loaded in the last minute is used as it is, so
+ * the sats match what the sale screen showed. An older one is refreshed first;
+ * a refresh that fails or is slow leaves the price the wallet has.
+ */
 async function currentRate(): Promise<PosRate | null> {
-  await Promise.race([
-    useWalletStore.getState().fetchBtcPrice(),
-    new Promise((resolve) => setTimeout(resolve, PRICE_REFRESH_TIMEOUT_MS)),
-  ]);
+  const fetchedAt = useWalletStore.getState().btcPriceFetchedAt;
+  if (fetchedAt == null || Date.now() - fetchedAt > PRICE_FRESH_MS) {
+    await Promise.race([
+      useWalletStore.getState().fetchBtcPrice(),
+      new Promise((resolve) => setTimeout(resolve, PRICE_REFRESH_TIMEOUT_MS)),
+    ]);
+  }
   const { btcFiatPrice, settings } = useWalletStore.getState();
   return makeRate(settings.fiatCurrency, btcFiatPrice);
 }

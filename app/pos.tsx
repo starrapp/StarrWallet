@@ -8,8 +8,8 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { View, StyleSheet, TouchableOpacity, Switch } from 'react-native';
 import { useRouter } from 'expo-router';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { KeyboardAwareScrollView, KeyboardStickyView } from 'react-native-keyboard-controller';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { ContentColumn } from '@/components';
@@ -38,6 +38,7 @@ import {
 export default function PosScreen() {
   const router = useRouter();
   const colors = useColors();
+  const insets = useSafeAreaInsets();
   const { isTabletWidth } = useResponsive();
   const isInitialized = useWalletStore((s) => s.isInitialized);
   const btcFiatPrice = useWalletStore((s) => s.btcFiatPrice);
@@ -52,8 +53,11 @@ export default function PosScreen() {
   const [amountError, setAmountError] = useState<string | null>(null);
 
   // The price the wallet loaded at start can be hours old by the time of a sale.
+  // Kept fresh while the screen is open, so the charge can use the price shown here.
   useEffect(() => {
     useWalletStore.getState().fetchBtcPrice();
+    const timer = setInterval(() => useWalletStore.getState().fetchBtcPrice(), 30_000);
+    return () => clearInterval(timer);
   }, []);
 
   const rate = useMemo(() => makeRate(fiatCurrency, btcFiatPrice), [fiatCurrency, btcFiatPrice]);
@@ -196,6 +200,8 @@ export default function PosScreen() {
           paddingTop: spacing.md,
           paddingBottom: spacing.sm,
           gap: spacing.sm,
+          // Drawn over the list when the keyboard lifts it.
+          backgroundColor: colors.background.primary,
           borderTopWidth: 1,
           borderTopColor: colors.border.subtle,
         },
@@ -395,7 +401,8 @@ export default function PosScreen() {
             )}
           </KeyboardAwareScrollView>
 
-          <View style={styles.footer}>
+          {/* Rides above the keyboard, so the total shows while an amount is typed. */}
+          <KeyboardStickyView style={styles.footer} offset={{ opened: insets.bottom }}>
             <View style={styles.totalRow}>
               <Text variant="titleMedium" color={colors.text.secondary}>
                 Total
@@ -423,7 +430,7 @@ export default function PosScreen() {
               onPress={handleCharge}
               disabled={!total.charge || !isInitialized}
             />
-          </View>
+          </KeyboardStickyView>
         </ContentColumn>
       </SafeAreaView>
     </View>

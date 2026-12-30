@@ -64,6 +64,8 @@ interface WalletState {
 
   // Price
   btcFiatPrice: number | null;
+  /** When `btcFiatPrice` was last loaded, in ms. */
+  btcPriceFetchedAt: number | null;
 
   // undefined: not loaded, or the load failed. null: the wallet has no address.
   lightningAddress: LightningAddress | null | undefined;
@@ -140,6 +142,7 @@ const initialWalletState = {
   isLoadingUnclaimed: false,
 
   btcFiatPrice: null,
+  btcPriceFetchedAt: null,
 
   lightningAddress: undefined,
   isLoadingLightningAddress: false,
@@ -437,7 +440,7 @@ export const useWalletStore = create<WalletState>()(persist(
         const data = await response.json();
         const price = data?.[0]?.price;
         if (typeof price === 'number' && price > 0) {
-          set({ btcFiatPrice: price });
+          set({ btcFiatPrice: price, btcPriceFetchedAt: Date.now() });
         }
       } catch (error) {
         console.error('[WalletStore] Failed to fetch BTC price:', error);
