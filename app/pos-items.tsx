@@ -117,7 +117,7 @@ export default function PosItemsScreen() {
             ListFooterComponent={
               items.length > 0 ? (
                 <Text variant="bodySmall" color={colors.text.muted} style={[styles.note, { marginTop: spacing.lg }]}>
-                  Items are saved on this device only.
+                  Items stay on this device and are backed up encrypted. They come back when you restore this wallet.
                 </Text>
               ) : undefined
             }

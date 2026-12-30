@@ -47,6 +47,8 @@ export default function PosItemEditScreen() {
   );
   const [nameError, setNameError] = useState<string | null>(null);
   const [priceError, setPriceError] = useState<string | null>(null);
+  // The name of the item just saved with "Save and add another".
+  const [savedName, setSavedName] = useState<string | null>(null);
 
   const changeCurrency = (next: string) => {
     if (next === currency) return;
@@ -56,7 +58,7 @@ export default function PosItemEditScreen() {
     setPriceError(null);
   };
 
-  const handleSave = () => {
+  const handleSave = (addAnother = false) => {
     let item;
     try {
       item = validateItem(name, priceText, currency);
@@ -66,9 +68,22 @@ export default function PosItemEditScreen() {
       else setPriceError(message);
       return;
     }
-    if (existing) updateItem(existing.id, item);
-    else addItem(item);
-    router.back();
+    try {
+      if (existing) updateItem(existing.id, item);
+      else addItem(item);
+    } catch (err) {
+      setNameError(err instanceof Error ? err.message : 'This item could not be saved.');
+      return;
+    }
+    if (!addAnother) {
+      router.back();
+      return;
+    }
+    // Ready for the next one, in the same currency.
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    setSavedName(item.name);
+    setName('');
+    setPriceText('');
   };
 
   const handleDelete = () => {
@@ -136,7 +151,7 @@ export default function PosItemEditScreen() {
       <SafeAreaView style={styles.safeArea}>
         <View style={styles.header}>
           <View style={styles.headerSide}>
-            <Button title="Cancel" variant="ghost" size="sm" onPress={() => router.back()} />
+            <Button title={savedName ? 'Done' : 'Cancel'} variant="ghost" size="sm" onPress={() => router.back()} />
           </View>
           <Text variant="titleLarge" color={colors.text.primary} style={styles.headerTitle} numberOfLines={1}>
             {existing ? 'Edit item' : 'New item'}
@@ -185,10 +200,18 @@ export default function PosItemEditScreen() {
                   : `Converted to bitcoin at the price when you charge.${hasPrice ? '' : ' The price is not available right now.'}`
               }
             />
-            <Button title="Save" variant="primary" size="lg" onPress={handleSave} />
+            <Button title="Save" variant="primary" size="lg" onPress={() => handleSave()} />
+            {!existing && (
+              <Button title="Save and add another" variant="secondary" size="lg" onPress={() => handleSave(true)} />
+            )}
+            {savedName && (
+              <Text variant="bodySmall" color={colors.status.success} style={styles.note}>
+                {savedName} saved. Add the next item.
+              </Text>
+            )}
             {existing && <Button title="Delete item" variant="danger" size="md" onPress={handleDelete} />}
             <Text variant="bodySmall" color={colors.text.muted} style={styles.note}>
-              Items are saved on this device only.
+              Items stay on this device and are backed up encrypted. They come back when you restore this wallet.
             </Text>
           </KeyboardAwareScrollView>
         </ContentColumn>

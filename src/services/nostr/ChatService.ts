@@ -16,6 +16,9 @@ import {
   parseChatId,
   profileNameOf,
   profileWithAddress,
+  sealAppData,
+  openAppData,
+  KIND_APP_DATA,
   isRelayUrl,
   KIND_DM_RELAYS,
   KIND_FOLLOWS,
@@ -180,6 +183,35 @@ class ChatServiceImpl {
     const content = profileWithAddress(existing, address);
     if (content === null) return;
     await this.publish(relays, finalizeEvent({ kind: KIND_PROFILE, created_at: now(), tags: [], content }, key.secretKey));
+  }
+
+  /**
+   * Keeps a named piece of this wallet's data on the relays, encrypted so only
+   * this wallet can read it. It comes back on any device that has the wallet.
+   */
+  async saveAppData(name: string, text: string, now = Date.now()): Promise<void> {
+    if (!this.key) throw new Error('Chat is not connected yet');
+    await this.publish(this.appDataRelays(), sealAppData(this.key, name, text, now));
+  }
+
+  /** The newest copy saved under a name, with when it was saved (seconds). Null when there is none. */
+  async loadAppData(name: string): Promise<{ text: string; updatedAt: number } | null> {
+    const { pool, key } = this;
+    if (!pool || !key) throw new Error('Chat is not connected yet');
+    const events = await pool.querySync(
+      this.appDataRelays(),
+      { kinds: [KIND_APP_DATA], authors: [key.pubkey], '#d': [name] },
+      { maxWait: QUERY_TIMEOUT_MS }
+    );
+    for (const event of events.sort((a, b) => b.created_at - a.created_at)) {
+      const text = openAppData(key, name, event);
+      if (text !== null) return { text, updatedAt: event.created_at };
+    }
+    return null;
+  }
+
+  private appDataRelays(): string[] {
+    return [...new Set([...this.myRelays, ...DEFAULT_RELAYS])];
   }
 
   /** Display names from Nostr profiles. Missing ones are left out. */

@@ -8,7 +8,7 @@
  */
 
 import { privateKeyFromSeedWords } from 'nostr-tools/nip06';
-import { getPublicKey, verifyEvent, getEventHash, type NostrEvent } from 'nostr-tools/pure';
+import { finalizeEvent, getPublicKey, verifyEvent, getEventHash, type NostrEvent } from 'nostr-tools/pure';
 import * as nip19 from 'nostr-tools/nip19';
 import * as nip44 from 'nostr-tools/nip44';
 import * as nip59 from 'nostr-tools/nip59';
@@ -18,6 +18,7 @@ export const KIND_FOLLOWS = 3;
 export const KIND_CHAT_MESSAGE = 14;
 export const KIND_GIFT_WRAP = 1059;
 export const KIND_DM_RELAYS = 10050;
+export const KIND_APP_DATA = 30078;
 
 /** Relays hide a gift wrap's real time by up to two days, so subscriptions look back this far. */
 export const WRAP_TIME_WINDOW_SECS = 2 * 24 * 60 * 60;
@@ -229,6 +230,30 @@ export function profileWithAddress(existing: { content: string } | undefined, ad
   if (address ? name === address : !name) return null;
   const { name: _name, lud16: _lud16, ...rest } = data;
   return JSON.stringify(address ? { ...rest, name: address, lud16: address } : rest);
+}
+
+/**
+ * A named piece of this wallet's own data as a Nostr event (NIP-78). The text
+ * is encrypted to the wallet's own key, so relays store it but cannot read it,
+ * and a newer event with the same name replaces the older one.
+ */
+export function sealAppData(key: ChatKey, name: string, text: string, now = Date.now()): NostrEvent {
+  const content = nip44.encrypt(text, nip44.getConversationKey(key.secretKey, key.pubkey));
+  return finalizeEvent(
+    { kind: KIND_APP_DATA, created_at: Math.floor(now / 1000), tags: [['d', name]], content },
+    key.secretKey
+  );
+}
+
+/** The text of an event made by `sealAppData`, or null when it is not this key's or cannot be read. */
+export function openAppData(key: ChatKey, name: string, event: NostrEvent): string | null {
+  try {
+    if (event.kind !== KIND_APP_DATA || event.pubkey !== key.pubkey || !verifyEvent(event)) return null;
+    if (!event.tags.some((t) => t[0] === 'd' && t[1] === name)) return null;
+    return nip44.decrypt(event.content, nip44.getConversationKey(key.secretKey, key.pubkey));
+  } catch {
+    return null;
+  }
 }
 
 /** The pubkeys a kind 3 follow list names. */

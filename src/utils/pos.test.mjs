@@ -6,6 +6,7 @@ import {
   MAX_SALE_SATS,
   PosError,
   addItemToCart,
+  parseSavedItems,
   amountToInput,
   buildSaleRecord,
   cartSubtotals,
@@ -280,4 +281,26 @@ test('isPaymentFor', () => {
   assert.equal(isPaymentFor({ ...paid, type: 'send' }, invoice), false);
   assert.equal(isPaymentFor({ ...paid, paymentHash: 'other' }, invoice), false);
   assert.equal(isPaymentFor({ type: 'receive', status: 'completed' }, invoice), false);
+});
+
+test('parseSavedItems keeps well-formed items only', () => {
+  const good = { id: 'a', name: 'Coffee', price: '325', currency: 'USD' };
+  assert.deepEqual(
+    parseSavedItems(JSON.stringify({ items: [
+      good,
+      { ...good },                                   // the same id again
+      { id: 'b', name: 'Tea', price: '2100', currency: 'SATS' },
+      { id: 'c', name: '', price: '1', currency: 'USD' },
+      { id: 'd', name: 'Free', price: '0', currency: 'USD' },
+      { id: 'e', name: 'Odd', price: '1.5', currency: 'USD' },
+      { id: 'f', name: 'Odd', price: 5, currency: 'USD' },
+      { id: 'g', name: 'Odd', price: '5', currency: '$' },
+      null,
+      'text',
+    ] })),
+    [good, { id: 'b', name: 'Tea', price: '2100', currency: 'SATS' }]
+  );
+  assert.deepEqual(parseSavedItems('{"items":[]}'), []);
+  assert.equal(parseSavedItems('{"items":{}}'), null);
+  assert.equal(parseSavedItems('not json'), null);
 });

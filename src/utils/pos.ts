@@ -38,6 +38,9 @@ export interface PosRate {
 }
 
 /** A saved item, as it is stored. */
+/** More than a shop's menu needs, and small enough to back up as one message. */
+export const MAX_SAVED_ITEMS = 300;
+
 export interface PosItem {
   id: string;
   name: string;
@@ -323,4 +326,28 @@ export function isPaymentFor(
   if (payment.type !== 'receive' || payment.status !== 'completed') return false;
   if (payment.paymentHash && payment.paymentHash.toLowerCase() === invoice.paymentHash.toLowerCase()) return true;
   return !!payment.invoice && payment.invoice.toLowerCase() === invoice.bolt11.toLowerCase();
+}
+
+/** Reads a saved list of items. Anything that is not a well-formed item is left out. */
+export function parseSavedItems(text: string): PosItem[] | null {
+  try {
+    const data = JSON.parse(text) as { items?: unknown };
+    if (!Array.isArray(data.items)) return null;
+    const items: PosItem[] = [];
+    const seen = new Set<string>();
+    for (const entry of data.items as Record<string, unknown>[]) {
+      if (!entry || typeof entry !== 'object') continue;
+      const { id, name, price, currency } = entry;
+      if (typeof id !== 'string' || !id || seen.has(id)) continue;
+      if (typeof name !== 'string' || !name.trim() || name.length > MAX_ITEM_NAME_LENGTH) continue;
+      if (typeof price !== 'string' || !/^[1-9][0-9]{0,17}$/.test(price)) continue;
+      if (typeof currency !== 'string' || !/^[A-Za-z]{3,5}$/.test(currency)) continue;
+      seen.add(id);
+      items.push({ id, name, price, currency });
+      if (items.length >= MAX_SAVED_ITEMS) break;
+    }
+    return items;
+  } catch {
+    return null;
+  }
 }

@@ -149,6 +149,15 @@ export default function PosScreen() {
           backgroundColor: colors.background.secondary,
         },
         tileActive: { borderColor: colors.gold.pure },
+        addTile: {
+          flexDirection: 'row',
+          alignItems: 'center',
+          justifyContent: 'center',
+          gap: spacing.xs,
+          minHeight: 64,
+          borderStyle: 'dashed',
+          backgroundColor: 'transparent',
+        },
         tileDisabled: { opacity: 0.5 },
         badge: {
           position: 'absolute',
@@ -273,53 +282,60 @@ export default function PosScreen() {
                 <Text variant="labelMedium" color={colors.text.muted}>
                   Items
                 </Text>
-                <Button
-                  title={items.length === 0 ? 'Add item' : 'Edit items'}
-                  variant="ghost"
-                  size="sm"
-                  onPress={() => router.push(items.length === 0 ? '/pos-item-edit' : '/pos-items')}
-                />
+                {items.length > 0 && (
+                  <Button title="Edit" variant="ghost" size="sm" onPress={() => router.push('/pos-items')} />
+                )}
               </View>
-              {items.length === 0 ? (
+              {items.length === 0 && (
                 <Text variant="bodySmall" color={colors.text.muted}>
                   Save the things you sell, then tap them to build a sale.
                 </Text>
-              ) : (
-                <View style={styles.tiles}>
-                  {items.map((item) => {
-                    const usable = isChargeable(item.currency, rate);
-                    const inCart = cart.find((l) => l.key === item.id)?.quantity ?? 0;
-                    return (
-                      <TouchableOpacity
-                        key={item.id}
-                        style={[styles.tile, inCart > 0 && styles.tileActive, !usable && styles.tileDisabled]}
-                        disabled={!usable || inCart >= MAX_QUANTITY}
-                        onPress={() => {
-                          Haptics.selectionAsync();
-                          addToCart(item);
-                        }}
-                        accessibilityRole="button"
-                        accessibilityLabel={`Add ${item.name}`}
-                      >
-                        <Text variant="titleSmall" color={colors.text.primary} numberOfLines={2}>
-                          {item.name}
-                        </Text>
-                        <Text variant="bodySmall" color={colors.text.muted} numberOfLines={1}>
-                          {formatPosAmount(BigInt(item.price), item.currency)}
-                          {usable ? '' : ' · cannot be charged now'}
-                        </Text>
-                        {inCart > 0 && (
-                          <View style={styles.badge}>
-                            <Text variant="labelMedium" color="#FFFFFF">
-                              {inCart}
-                            </Text>
-                          </View>
-                        )}
-                      </TouchableOpacity>
-                    );
-                  })}
-                </View>
               )}
+              <View style={styles.tiles}>
+                {items.map((item) => {
+                  const usable = isChargeable(item.currency, rate);
+                  const inCart = cart.find((l) => l.key === item.id)?.quantity ?? 0;
+                  return (
+                    <TouchableOpacity
+                      key={item.id}
+                      style={[styles.tile, inCart > 0 && styles.tileActive, !usable && styles.tileDisabled]}
+                      disabled={!usable || inCart >= MAX_QUANTITY}
+                      onPress={() => {
+                        Haptics.selectionAsync();
+                        addToCart(item);
+                      }}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Add ${item.name}`}
+                    >
+                      <Text variant="titleSmall" color={colors.text.primary} numberOfLines={2}>
+                        {item.name}
+                      </Text>
+                      <Text variant="bodySmall" color={colors.text.muted} numberOfLines={1}>
+                        {formatPosAmount(BigInt(item.price), item.currency)}
+                        {usable ? '' : ' · cannot be charged now'}
+                      </Text>
+                      {inCart > 0 && (
+                        <View style={styles.badge}>
+                          <Text variant="labelMedium" color="#FFFFFF">
+                            {inCart}
+                          </Text>
+                        </View>
+                      )}
+                    </TouchableOpacity>
+                  );
+                })}
+                <TouchableOpacity
+                  style={[styles.tile, styles.addTile]}
+                  onPress={() => router.push('/pos-item-edit')}
+                  accessibilityRole="button"
+                  accessibilityLabel="Add item"
+                >
+                  <Ionicons name="add" size={22} color={colors.gold.pure} />
+                  <Text variant="titleSmall" color={colors.gold.pure}>
+                    Add item
+                  </Text>
+                </TouchableOpacity>
+              </View>
             </View>
 
             {cart.length > 0 && (

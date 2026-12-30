@@ -6,7 +6,7 @@ import * as nip44 from 'nostr-tools/nip44';
 import * as nip59 from 'nostr-tools/nip59';
 import {
   deriveChatKey, npubOf, parseChatId, createMessage, openWrap, addMessage, unreadCount,
-  dmRelaysOf, profileNameOf, profileWithAddress, followsOf, KIND_GIFT_WRAP,
+  dmRelaysOf, profileNameOf, profileWithAddress, followsOf, sealAppData, openAppData, KIND_GIFT_WRAP,
 } from './core.ts';
 
 const keyOf = (secretKey) => ({ secretKey, pubkey: getPublicKey(secretKey) });
@@ -146,4 +146,17 @@ test('the Lightning address becomes the chat name without replacing a chosen one
   assert.deepEqual(JSON.parse(profileWithAddress(profile({ name: a, lud16: a, about: 'hi' }), null)), { about: 'hi' });
   assert.equal(profileWithAddress(profile({ name: 'Jon' }), null), null);
   assert.equal(profileWithAddress(undefined, null), null);
+});
+
+test('wallet data is readable by its own key only', () => {
+  const event = sealAppData(alice, 'starr-wallet/pos-items', '{"items":[]}', 1_700_000_000_000);
+  assert.equal(event.kind, 30078);
+  assert.equal(event.created_at, 1_700_000_000);
+  assert.deepEqual(event.tags, [['d', 'starr-wallet/pos-items']]);
+  assert.ok(!event.content.includes('items'));
+  assert.equal(openAppData(alice, 'starr-wallet/pos-items', event), '{"items":[]}');
+  // Another key, another name, or a changed event reads nothing.
+  assert.equal(openAppData(bob, 'starr-wallet/pos-items', event), null);
+  assert.equal(openAppData(alice, 'other', event), null);
+  assert.equal(openAppData(alice, 'starr-wallet/pos-items', { ...event, content: event.content.slice(0, -4) + 'AAAA' }), null);
 });

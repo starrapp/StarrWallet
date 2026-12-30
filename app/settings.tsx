@@ -11,6 +11,7 @@ import {
   Alert,
   Modal,
   Linking,
+  Switch,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
@@ -86,6 +87,7 @@ export default function SettingsScreen() {
   const { settings, updateSettings, lightningAddress, isLoadingLightningAddress } = useWalletStore();
   const contactCount = useContactsStore((s) => s.contacts.length);
   const posSaleCount = usePosStore((s) => s.sales.length);
+  const posEnabled = usePosStore((s) => s.enabled);
   const { mode: themeMode, setMode: setThemeMode, isDark } = useTheme();
   const colors = useColors();
   const styles = useMemo(() => createSettingsStyles(colors), [colors]);
@@ -227,10 +229,19 @@ export default function SettingsScreen() {
                 icon="storefront"
                 title="Point of sale"
                 subtitle={
-                  posSaleCount === 0 ? 'Charge customers over Lightning'
-                    : posSaleCount === 1 ? '1 sale' : `${posSaleCount} sales`
+                  !posEnabled ? 'Turn on to charge customers from the home screen'
+                    : posSaleCount === 0 ? 'On. Open it from the home screen.'
+                      : posSaleCount === 1 ? 'On · 1 sale' : `On · ${posSaleCount} sales`
                 }
-                onPress={() => router.push('/pos')}
+                trailing={
+                  <Switch
+                    value={posEnabled}
+                    onValueChange={(value) => usePosStore.getState().setEnabled(value)}
+                    trackColor={{ false: colors.background.elevated, true: colors.gold.pure }}
+                    accessibilityLabel="Point of sale"
+                  />
+                }
+                onPress={posEnabled ? () => router.push('/pos') : undefined}
               />
             </View>
 

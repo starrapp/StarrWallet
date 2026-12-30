@@ -210,3 +210,23 @@ test('a wallet shares its Lightning address as its chat name', async () => {
   alice.service.stop();
   bob.service.stop();
 });
+
+test('wallet data saved on one device is read on another, newest first', async () => {
+  reset();
+  const phone = await client();
+  const tablet = new Service();
+  await tablet.start(phone.key);
+  const other = await client();
+
+  assert.equal(await tablet.loadAppData('pos-items'), null);
+  await phone.service.saveAppData('pos-items', 'first', 1_000_000);
+  await phone.service.saveAppData('pos-items', 'second', 2_000_000);
+  await phone.service.saveAppData('something-else', 'unrelated', 3_000_000);
+  assert.deepEqual(await tablet.loadAppData('pos-items'), { text: 'second', updatedAt: 2000 });
+  // Another wallet sees nothing of it.
+  assert.equal(await other.service.loadAppData('pos-items'), null);
+
+  phone.service.stop();
+  tablet.stop();
+  other.service.stop();
+});

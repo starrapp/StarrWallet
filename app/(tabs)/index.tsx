@@ -23,6 +23,7 @@ import { BalanceCard } from '@/components/wallet';
 import { useWalletStore } from '@/stores/walletStore';
 import { useWalletSession } from '@/stores/walletSession';
 import { useContactFor } from '@/stores/contactsStore';
+import { usePosStore } from '@/stores/posStore';
 import { useColors } from '@/contexts';
 import { spacing, layout } from '@/theme';
 import { useResponsive } from '@/hooks';
@@ -67,6 +68,16 @@ const getStyles = (colors: ColorTheme) => StyleSheet.create({
   actionButton: {
     flex: 1,
   },
+  posButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    padding: spacing.md,
+    marginBottom: spacing.lg,
+    borderRadius: layout.radius.lg,
+  },
+  posIcon: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
+  posText: { flex: 1, gap: spacing.xxs },
   actionCard: {
     alignItems: 'center',
     paddingVertical: spacing.md,
@@ -142,6 +153,7 @@ const getStyles = (colors: ColorTheme) => StyleSheet.create({
 export default function HomeScreen() {
   const router = useRouter();
   const colors = useColors();
+  const posEnabled = usePosStore((s) => s.enabled);
   const { isTabletWidth } = useResponsive();
   const {
     balance,
@@ -322,6 +334,28 @@ export default function HomeScreen() {
                 </View>
               </TouchableOpacity>
             </View>
+
+            {posEnabled && (
+              <TouchableOpacity
+                style={[styles.posButton, { backgroundColor: colors.background.secondary }]}
+                onPress={() => router.push('/pos')}
+                accessibilityRole="button"
+                accessibilityLabel="Point of sale"
+              >
+                <View style={[styles.posIcon, { backgroundColor: colors.background.tertiary }]}>
+                  <Ionicons name="storefront-outline" size={22} color={colors.gold.pure} />
+                </View>
+                <View style={styles.posText}>
+                  <Text variant="titleMedium" color={colors.text.primary} numberOfLines={1}>
+                    Point of sale
+                  </Text>
+                  <Text variant="bodySmall" color={colors.text.muted} numberOfLines={1}>
+                    Charge a customer
+                  </Text>
+                </View>
+                <Ionicons name="chevron-forward" size={20} color={colors.text.muted} />
+              </TouchableOpacity>
+            )}
 
             {/* Recent Activity */}
             <View style={styles.recentSection}>
