@@ -185,3 +185,28 @@ test('resolves chat IDs, names and follow lists', async () => {
   assert.deepEqual(await alice.service.fetchFollows(bob.pubkey), [alice.key.pubkey]);
   alice.service.stop();
 });
+
+test('a wallet shares its Lightning address as its chat name', async () => {
+  reset();
+  const alice = await client();
+  const bob = await client();
+  assert.deepEqual(await bob.service.fetchNames([alice.key.pubkey]), {});
+
+  await alice.service.publishName('alice@starr.tips');
+  assert.deepEqual(await bob.service.fetchNames([alice.key.pubkey]), { [alice.key.pubkey]: 'alice@starr.tips' });
+
+  // Publishing the same address again sends nothing new.
+  const profiles = () => relayOf(DEFAULT_RELAYS[0]).events.filter((e) => e.kind === 0 && e.pubkey === alice.key.pubkey);
+  await alice.service.publishName('alice@starr.tips');
+  assert.equal(profiles().length, 1);
+
+  // A name chosen in another Nostr app is left alone.
+  const { finalizeEvent } = await import('nostr-tools/pure');
+  const own = finalizeEvent({ kind: 0, created_at: 5, tags: [], content: JSON.stringify({ name: 'Bob' }) }, bob.key.secretKey);
+  relayOf(DEFAULT_RELAYS[0]).events.push(own);
+  await bob.service.publishName('bob@starr.tips');
+  assert.deepEqual(await alice.service.fetchNames([bob.key.pubkey]), { [bob.key.pubkey]: 'Bob' });
+
+  alice.service.stop();
+  bob.service.stop();
+});

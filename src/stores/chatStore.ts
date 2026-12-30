@@ -5,7 +5,8 @@
  * phrase and is held in memory only. Messages are not written to the device:
  * each start reads them again from the relays, which keep them encrypted.
  * What is stored here is small and not secret: when each chat was last read,
- * the names seen for people, and the chat IDs attached to contacts.
+ * the names seen for people, the names given to them here, and the chat IDs
+ * attached to contacts.
  */
 
 import { create } from 'zustand';
@@ -31,6 +32,7 @@ interface ChatState {
   // Stored on the device:
   lastRead: Record<string, number>; // peer -> seconds
   names: Record<string, string>; // peer -> name from their Nostr profile
+  nicknames: Record<string, string>; // peer -> name the user gave them on this device
   contactChatIds: Record<string, string>; // contact's Lightning address (lowercase) -> peer
 
   start: (mnemonic: string) => Promise<void>;
@@ -38,11 +40,13 @@ interface ChatState {
   send: (peer: string, text: string) => Promise<void>;
   markRead: (peer: string) => void;
   setContactChatId: (address: string, peer: string | null) => void;
+  /** An empty name removes it. */
+  setNickname: (peer: string, name: string) => void;
   loadNames: (peers: string[]) => Promise<void>;
   clear: () => void;
 }
 
-const stored = { lastRead: {}, names: {}, contactChatIds: {} };
+const stored = { lastRead: {}, names: {}, nicknames: {}, contactChatIds: {} };
 
 let unsubscribe: (() => void) | null = null;
 let generation = 0;
@@ -117,6 +121,14 @@ export const useChatStore = create<ChatState>()(
           return { contactChatIds: next };
         }),
 
+      setNickname: (peer, name) =>
+        set((s) => {
+          const next = { ...s.nicknames };
+          if (name.trim()) next[peer] = name.trim();
+          else delete next[peer];
+          return { nicknames: next };
+        }),
+
       loadNames: async (peers) => {
         const missing = peers.filter((p) => !(p in get().names));
         if (missing.length === 0) return;
@@ -135,6 +147,7 @@ export const useChatStore = create<ChatState>()(
       partialize: (state) => ({
         lastRead: state.lastRead,
         names: state.names,
+        nicknames: state.nicknames,
         contactChatIds: state.contactChatIds,
       }),
       merge: (persisted, current) => {
@@ -145,6 +158,7 @@ export const useChatStore = create<ChatState>()(
           ...current,
           lastRead: record(saved.lastRead, current.lastRead),
           names: record(saved.names, current.names),
+          nicknames: record(saved.nicknames, current.nicknames),
           contactChatIds: record(saved.contactChatIds, current.contactChatIds),
         };
       },
@@ -152,7 +166,7 @@ export const useChatStore = create<ChatState>()(
   )
 );
 
-/** The name to show for a person: a saved contact's name, else their Nostr name, else a short chat ID. */
+/** The name to show for a person: the one given here, else a saved contact's name, else their Nostr name, else a short chat ID. */
 export function useChatName(peer: string): string {
   const contactAddress = useChatStore((s) =>
     Object.keys(s.contactChatIds).find((address) => s.contactChatIds[address] === peer)
@@ -160,8 +174,9 @@ export function useChatName(peer: string): string {
   const contactName = useContactsStore((s) =>
     contactAddress ? s.contacts.find((c) => c.address.trim().toLowerCase() === contactAddress)?.name : undefined
   );
+  const nickname = useChatStore((s) => s.nicknames[peer]);
   const nostrName = useChatStore((s) => s.names[peer]);
-  return contactName ?? nostrName ?? shortNpub(peer);
+  return nickname ?? contactName ?? nostrName ?? shortNpub(peer);
 }
 
 /** Messages from others that arrived after each chat was last opened. */

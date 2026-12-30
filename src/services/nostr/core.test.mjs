@@ -6,7 +6,7 @@ import * as nip44 from 'nostr-tools/nip44';
 import * as nip59 from 'nostr-tools/nip59';
 import {
   deriveChatKey, npubOf, parseChatId, createMessage, openWrap, addMessage, unreadCount,
-  dmRelaysOf, profileNameOf, followsOf, KIND_GIFT_WRAP,
+  dmRelaysOf, profileNameOf, profileWithAddress, followsOf, KIND_GIFT_WRAP,
 } from './core.ts';
 
 const keyOf = (secretKey) => ({ secretKey, pubkey: getPublicKey(secretKey) });
@@ -125,4 +125,25 @@ test('relay lists, profile names and follow lists', () => {
   assert.equal(profileNameOf({ content: 'not json' }), undefined);
   assert.equal(profileNameOf({ content: JSON.stringify({ name: 7 }) }), undefined);
   assert.deepEqual(followsOf({ tags: [['p', bob.pubkey], ['p', 'bad'], ['e', 'x'], ['p', bob.pubkey], ['p', eve.pubkey]] }), [bob.pubkey, eve.pubkey]);
+});
+
+test('the Lightning address becomes the chat name without replacing a chosen one', () => {
+  const profile = (data) => ({ content: JSON.stringify(data) });
+  const a = 'jonathan@starr.tips';
+  // No profile yet, or an empty one: the address is published as name and lud16.
+  assert.deepEqual(JSON.parse(profileWithAddress(undefined, a)), { name: a, lud16: a });
+  assert.deepEqual(JSON.parse(profileWithAddress({ content: 'not json' }, a)), { name: a, lud16: a });
+  assert.deepEqual(JSON.parse(profileWithAddress(profile({ about: 'hi' }), a)), { about: 'hi', name: a, lud16: a });
+  // Already published: nothing to do.
+  assert.equal(profileWithAddress(profile({ name: a, lud16: a }), a), null);
+  // A changed address replaces the one this app set.
+  assert.deepEqual(JSON.parse(profileWithAddress(profile({ name: 'old@starr.tips', lud16: 'old@starr.tips' }), a)), { name: a, lud16: a });
+  // A name chosen in another Nostr app stays.
+  assert.equal(profileWithAddress(profile({ name: 'Jon' }), a), null);
+  assert.equal(profileWithAddress(profile({ name: 'Jon', lud16: 'other@wallet.com' }), a), null);
+  assert.equal(profileWithAddress(profile({ display_name: 'Jon', name: a, lud16: a }), a), null);
+  // A removed address takes the name off, but only one this app set.
+  assert.deepEqual(JSON.parse(profileWithAddress(profile({ name: a, lud16: a, about: 'hi' }), null)), { about: 'hi' });
+  assert.equal(profileWithAddress(profile({ name: 'Jon' }), null), null);
+  assert.equal(profileWithAddress(undefined, null), null);
 });

@@ -15,6 +15,7 @@ import {
   openWrap,
   parseChatId,
   profileNameOf,
+  profileWithAddress,
   isRelayUrl,
   KIND_DM_RELAYS,
   KIND_FOLLOWS,
@@ -163,6 +164,22 @@ class ChatServiceImpl {
     const profile = await queryProfile(parsed.address).catch(() => null);
     if (!profile) throw new Error(`No chat ID was found for ${parsed.address}.`);
     return { pubkey: profile.pubkey, relays: (profile.relays ?? []).filter(isRelayUrl) };
+  }
+
+  /**
+   * Publishes the wallet's Lightning address as this key's Nostr name, so the
+   * people it chats with see that and not a chat ID. Null takes the name off.
+   */
+  async publishName(address: string | null): Promise<void> {
+    const { pool, key } = this;
+    if (!pool || !key) return;
+    const relays = [...new Set([...this.myRelays, ...DEFAULT_RELAYS])];
+    const events = await pool.querySync(relays, { kinds: [KIND_PROFILE], authors: [key.pubkey] }, { maxWait: QUERY_TIMEOUT_MS });
+    if (this.pool !== pool) return;
+    const existing = events.sort((a, b) => b.created_at - a.created_at)[0];
+    const content = profileWithAddress(existing, address);
+    if (content === null) return;
+    await this.publish(relays, finalizeEvent({ kind: KIND_PROFILE, created_at: now(), tags: [], content }, key.secretKey));
   }
 
   /** Display names from Nostr profiles. Missing ones are left out. */

@@ -12,6 +12,7 @@ import { useContactsStore } from './contactsStore';
 import { usePosStore } from './posStore';
 import { useChatStore } from './chatStore';
 import { BreezService, formatSdkError } from '@/services/breez';
+import { ChatService } from '@/services/nostr/ChatService';
 import { captureException } from '@/services/logging';
 import { BREEZ_CONFIG } from '@/config';
 import type {
@@ -493,3 +494,19 @@ export const useWalletStore = create<WalletState>()(persist(
     }),
   },
 ));
+
+// The people this wallet chats with see its Lightning address as its name.
+// Runs when chat connects and when the address is set, changed or removed.
+function shareChatName() {
+  const lightningAddress = useWalletStore.getState().lightningAddress;
+  if (lightningAddress === undefined || useChatStore.getState().status !== 'ready') return;
+  ChatService.publishName(lightningAddress?.address ?? null).catch((err) => {
+    console.error('[WalletStore] Failed to share the chat name:', err);
+  });
+}
+useWalletStore.subscribe((state, previous) => {
+  if (state.lightningAddress?.address !== previous.lightningAddress?.address) shareChatName();
+});
+useChatStore.subscribe((state, previous) => {
+  if (state.status === 'ready' && previous.status !== 'ready') shareChatName();
+});

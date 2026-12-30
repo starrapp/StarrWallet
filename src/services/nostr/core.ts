@@ -209,6 +209,28 @@ export function profileNameOf(event: { content: string } | undefined): string | 
   return undefined;
 }
 
+/**
+ * The kind 0 profile content that shows a Lightning address as this key's name,
+ * or null when nothing should be published. `address` null takes the name off.
+ * A name the person chose in another Nostr app is never replaced: only an
+ * empty profile, or one whose name is its own Lightning address (set here).
+ */
+export function profileWithAddress(existing: { content: string } | undefined, address: string | null): string | null {
+  let data: Record<string, unknown> = {};
+  try {
+    const parsed: unknown = existing ? JSON.parse(existing.content) : null;
+    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) data = parsed as Record<string, unknown>;
+  } catch {
+    // not JSON: treated as an empty profile
+  }
+  const text = (value: unknown) => (typeof value === 'string' ? value.trim() : '');
+  const name = text(data.name);
+  if (text(data.display_name) || (name && name !== text(data.lud16))) return null;
+  if (address ? name === address : !name) return null;
+  const { name: _name, lud16: _lud16, ...rest } = data;
+  return JSON.stringify(address ? { ...rest, name: address, lud16: address } : rest);
+}
+
 /** The pubkeys a kind 3 follow list names. */
 export function followsOf(event: { tags: string[][] } | undefined): string[] {
   if (!event) return [];

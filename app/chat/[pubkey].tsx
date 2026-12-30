@@ -5,7 +5,7 @@
  */
 
 import React, { useEffect, useMemo, useState } from 'react';
-import { View, StyleSheet, FlatList, TextInput, TouchableOpacity, ActivityIndicator } from 'react-native';
+import { View, StyleSheet, FlatList, Modal, TextInput, TouchableOpacity, ActivityIndicator } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
@@ -14,7 +14,7 @@ import * as Clipboard from 'expo-clipboard';
 import * as Haptics from 'expo-haptics';
 import { format, isSameDay } from 'date-fns';
 import { ContentColumn } from '@/components';
-import { Button, Text } from '@/components/ui';
+import { Button, Input, Text } from '@/components/ui';
 import { useChatStore, useChatName } from '@/stores/chatStore';
 import { useContactsStore } from '@/stores/contactsStore';
 import { openSend } from '@/stores/sendStore';
@@ -42,6 +42,9 @@ export default function ConversationScreen() {
   const [text, setText] = useState('');
   const [isSending, setIsSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // The name being typed in the rename box, or null when the box is closed.
+  const [nameDraft, setNameDraft] = useState<string | null>(null);
+  const nickname = useChatStore((s) => s.nicknames[pubkey]);
 
   // Newest first, for an inverted list that stays at the latest message.
   const newestFirst = useMemo(() => [...messages].reverse(), [messages]);
@@ -67,6 +70,11 @@ export default function ConversationScreen() {
     } finally {
       setIsSending(false);
     }
+  };
+
+  const saveName = () => {
+    useChatStore.getState().setNickname(pubkey, nameDraft ?? '');
+    setNameDraft(null);
   };
 
   const styles = useMemo(
@@ -124,6 +132,19 @@ export default function ConversationScreen() {
         },
         empty: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: spacing.xl, gap: spacing.sm },
         note: { textAlign: 'center' },
+        renameBackdrop: { flex: 1, justifyContent: 'center', padding: spacing.lg, backgroundColor: 'rgba(0,0,0,0.6)' },
+        renameCard: {
+          alignSelf: 'center',
+          width: '100%',
+          maxWidth: 420,
+          padding: spacing.lg,
+          gap: spacing.md,
+          borderRadius: layout.radius.lg,
+          borderWidth: 1,
+          borderColor: colors.border.subtle,
+          backgroundColor: colors.background.primary,
+        },
+        renameActions: { flexDirection: 'row', gap: spacing.sm },
       }),
     [colors]
   );
@@ -170,16 +191,19 @@ export default function ConversationScreen() {
           <TouchableOpacity onPress={() => router.back()} hitSlop={12} accessibilityLabel="Back">
             <Ionicons name="chevron-back" size={26} color={colors.text.primary} />
           </TouchableOpacity>
-          <View style={styles.headerText}>
+          <TouchableOpacity
+            style={styles.headerText}
+            onPress={() => setNameDraft(nickname ?? '')}
+            accessibilityRole="button"
+            accessibilityLabel={`${name}. Change name`}
+          >
             <Text variant="titleMedium" color={colors.text.primary} numberOfLines={1}>
               {name}
             </Text>
-            {name !== shortNpub(pubkey) && (
-              <Text variant="labelSmall" color={colors.text.muted} numberOfLines={1}>
-                {shortNpub(pubkey)}
-              </Text>
-            )}
-          </View>
+            <Text variant="labelSmall" color={colors.text.muted} numberOfLines={1}>
+              {name !== shortNpub(pubkey) ? shortNpub(pubkey) : 'Tap to add a name'}
+            </Text>
+          </TouchableOpacity>
           {contact && (
             <Button
               title="Pay"
@@ -247,6 +271,33 @@ export default function ConversationScreen() {
           </ContentColumn>
         </KeyboardAvoidingView>
       </SafeAreaView>
+
+      <Modal visible={nameDraft !== null} transparent animationType="fade" onRequestClose={() => setNameDraft(null)}>
+        <KeyboardAvoidingView style={styles.renameBackdrop} behavior="padding">
+          <View style={styles.renameCard}>
+            <Text variant="titleMedium" color={colors.text.primary}>
+              Name this chat
+            </Text>
+            <Input
+              value={nameDraft ?? ''}
+              onChangeText={setNameDraft}
+              placeholder="Name"
+              autoFocus
+              maxLength={40}
+              autoCapitalize="words"
+              autoCorrect={false}
+              returnKeyType="done"
+              onSubmitEditing={saveName}
+              accessibilityLabel="Name"
+              hint="Only you see this name. It is saved on this device."
+            />
+            <View style={styles.renameActions}>
+              <Button title="Cancel" variant="secondary" size="md" style={{ flex: 1 }} onPress={() => setNameDraft(null)} />
+              <Button title="Save" variant="primary" size="md" style={{ flex: 1 }} onPress={saveName} />
+            </View>
+          </View>
+        </KeyboardAvoidingView>
+      </Modal>
     </View>
   );
 }
