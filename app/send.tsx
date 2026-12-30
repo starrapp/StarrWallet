@@ -409,6 +409,8 @@ export default function SendScreen() {
               placeholder="Invoice, address, or LNURL..."
               value={invoice}
               onChangeText={handleInvoiceChange}
+              autoCapitalize="none"
+              autoCorrect={false}
               multiline
               numberOfLines={3}
               leftIcon={<Ionicons name="flash" size={20} color={colors.text.muted} />}
