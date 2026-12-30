@@ -62,7 +62,8 @@
   "submit": {
     "production": {
       "ios": {
-        "appleTeamId": "3M4KWD4BUU"
+        "appleTeamId": "3M4KWD4BUU",
+        "ascAppId": "1513374252"
       },
       "android": {
         "track": "internal",
