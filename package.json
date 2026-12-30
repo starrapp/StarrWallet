@@ -10,7 +10,8 @@
     "prebuild": "expo prebuild",
     "build:android": "eas build --platform android",
     "build:ios": "eas build --platform ios",
-    "lint": "eslint ."
+    "lint": "eslint .",
+    "test": "node --experimental-strip-types --test src/utils/pos.test.mjs"
   },
   "dependencies": {
     "@breeztech/breez-sdk-spark-react-native": "^0.32.0",
