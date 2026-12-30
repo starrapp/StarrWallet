@@ -25,7 +25,7 @@ function ChatRow({ conversation, onPress }: { conversation: Conversation; onPres
   const last = conversation.messages[conversation.messages.length - 1];
   return (
     <TouchableOpacity style={[rowStyles.row, { borderBottomColor: colors.border.subtle }]} onPress={onPress}>
-      <View style={[rowStyles.avatar, { backgroundColor: colors.background.tertiary }]}>
+      <View style={[rowStyles.avatar, { backgroundColor: colors.background.secondary }]}>
         <Text variant="titleMedium" color={colors.gold.pure}>
           {name.charAt(0).toUpperCase()}
         </Text>
