@@ -30,6 +30,7 @@ import {
   AesSuccessActionDataResult_Tags,
   Bolt11InvoiceDescription,
   connect,
+  ConversionChain_Tags,
   CrossChainFeeMode,
   CrossChainRouteFilter,
   defaultConfig,
@@ -1252,6 +1253,10 @@ class BreezServiceImpl {
       }
     }
 
+    // A payment converted to or from a coin on another chain carries no
+    // description. Name the coin so it can be told apart in the history.
+    description ??= this.crossChainDescription(payment);
+
     return {
       id: payment.id,
       type,
@@ -1268,6 +1273,20 @@ class BreezServiceImpl {
       timestamp,
       completedAt: status === 'completed' ? timestamp : undefined,
     };
+  }
+
+  /** E.g. "2.48 USDC on Solana", for a payment delivered to or from another chain. */
+  private crossChainDescription(payment: Payment): string | undefined {
+    for (const conversion of payment.conversionDetails?.conversions ?? []) {
+      for (const side of [conversion.from, conversion.to]) {
+        if (side.chain.tag !== ConversionChain_Tags.External) continue;
+        const { ticker, decimals } = side.asset;
+        const cents = decimals >= 2 ? side.amount / 10n ** BigInt(decimals - 2) : side.amount * 10n ** BigInt(2 - decimals);
+        const chain = side.chain.inner.name;
+        return `${cents / 100n}.${(cents % 100n).toString().padStart(2, '0')} ${ticker} on ${chain.charAt(0).toUpperCase()}${chain.slice(1)}`;
+      }
+    }
+    return undefined;
   }
 
   private mapPaymentStatus(status: PaymentStatus): TransactionStatus {
