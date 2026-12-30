@@ -375,7 +375,8 @@ export default function ReceiveScreen() {
                 <Text
                   variant="labelMedium"
                   color={receiveMode === 'lightning' ? colors.gold.pure : colors.text.secondary}
-                  numberOfLines={2}
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
                   align="center"
                   style={styles.segmentLabel}
                 >
@@ -397,7 +398,8 @@ export default function ReceiveScreen() {
                 <Text
                   variant="labelMedium"
                   color={receiveMode === 'onchain' ? colors.gold.pure : colors.text.secondary}
-                  numberOfLines={2}
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
                   align="center"
                   style={styles.segmentLabel}
                 >
@@ -419,7 +421,8 @@ export default function ReceiveScreen() {
                 <Text
                   variant="labelMedium"
                   color={receiveMode === 'spark' ? colors.gold.pure : colors.text.secondary}
-                  numberOfLines={2}
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
                   align="center"
                   style={styles.segmentLabel}
                 >
