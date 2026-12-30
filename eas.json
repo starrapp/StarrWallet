@@ -36,6 +36,17 @@
         "resourceClass": "large"
       }
     },
+    "simulator": {
+      "extends": "base",
+      "distribution": "internal",
+      "environment": "production",
+      "ios": {
+        "simulator": true
+      },
+      "android": {
+        "buildType": "apk"
+      }
+    },
     "development-simulator": {
       "developmentClient": true,
       "distribution": "internal",
