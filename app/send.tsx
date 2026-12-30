@@ -112,9 +112,14 @@ export default function SendScreen() {
         const result = await BreezService.parse(trimmed);
         if (!cancelled) {
           // These are not payments: each has its own screen.
-          if (result.type === 'lnurl_withdraw' || result.type === 'lnurl_auth') {
+          const screens = {
+            lnurl_withdraw: '/lnurl-withdraw',
+            lnurl_auth: '/lnurl-auth',
+            stablecoin_address: '/send-stablecoin',
+          } as const;
+          if (result.type in screens) {
             router.replace({
-              pathname: result.type === 'lnurl_withdraw' ? '/lnurl-withdraw' : '/lnurl-auth',
+              pathname: screens[result.type as keyof typeof screens],
               params: { input: trimmed },
             });
             return;

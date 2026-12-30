@@ -5,6 +5,8 @@ import { captureException } from '@/services/logging';
 import type {
   Balance,
   BuyUsdcQuote,
+  StablecoinQuote,
+  StablecoinRoute,
   Contact,
   LightningPayment,
   Invoice,
@@ -54,6 +56,8 @@ import {
   SendPaymentMethod_Tags,
   SendPaymentOptions,
   SparkAsset,
+  SparkAsset_Tags,
+  type CrossChainRoutePair,
   SdkEvent_Tags,
   SuccessActionProcessed_Tags,
   type BreezSdkInterface,
@@ -153,6 +157,13 @@ function formatServiceFee(amount: bigint, asset?: string, decimals?: number): st
   return `${amount / unit}${fraction ? `.${fraction}` : ''} ${asset ?? ''}`.trim();
 }
 
+/** Base units as a decimal, cut (not rounded up) to `places`, so it never overstates. */
+function formatUnits(amount: bigint, decimals: number, places: number): string {
+  const unit = 10n ** BigInt(decimals);
+  const fraction = (amount % unit).toString().padStart(decimals, '0').slice(0, places).padEnd(places, '0');
+  return places > 0 ? `${amount / unit}.${fraction}` : `${amount / unit}`;
+}
+
 function hostOf(url: string): string {
   const match = /^[a-z][a-z0-9+.-]*:\/\/([^/?#:]+)/i.exec(url);
   return match ? match[1].toLowerCase() : url;
@@ -205,6 +216,7 @@ class BreezServiceImpl {
    * same on a retry, so the SDK returns the first payment and does not pay twice.
    */
   private preparedSend: (PreparedSdkResponse & { id: string; idempotencyKey: string }) | null = null;
+  private stablecoinRoutes = new Map<string, CrossChainRoutePair>();
   /** Counts prepares, so a late response cannot replace the result of a newer one. */
   private prepareSeq = 0;
 
@@ -570,6 +582,80 @@ class BreezServiceImpl {
     } catch {
       return { type: 'unknown', raw };
     }
+  }
+
+  /** The coins and chains a stablecoin address can be paid on from the bitcoin balance. */
+  async getStablecoinRoutes(input: string): Promise<StablecoinRoute[]> {
+    const sdk = this.requireSdk();
+    const parsed = await sdk.parse(input.trim());
+    if (parsed.tag !== InputType_Tags.CrossChainAddress) throw new Error('This is not a USDC or USDT address');
+    const routes = await sdk.getCrossChainRoutes(
+      CrossChainRouteFilter.Send.new({ addressDetails: parsed.inner[0], deliveryMethod: undefined })
+    );
+    this.assertCurrent(sdk);
+
+    this.stablecoinRoutes = new Map();
+    const result: StablecoinRoute[] = [];
+    for (const route of routes) {
+      const bitcoin = route.acceptedAssets.find((a) => a.asset.tag === SparkAsset_Tags.Bitcoin);
+      if (!bitcoin) continue;
+      const id = Crypto.randomUUID();
+      this.stablecoinRoutes.set(id, route);
+      result.push({
+        id,
+        chain: route.chain,
+        asset: route.asset,
+        minSats: bitcoin.limits?.minAmount,
+        maxSats: bitcoin.limits?.maxAmount,
+      });
+    }
+    return result;
+  }
+
+  /**
+   * A quote to pay a stablecoin address. `amountSats` is what goes to the
+   * provider; the quote's `amountSats + feeSats` is what leaves the wallet.
+   * Pay it with sendPreparedPayment.
+   */
+  async prepareStablecoinSend(input: string, routeId: string, amountSats: bigint): Promise<StablecoinQuote> {
+    const sdk = this.requireSdk();
+    const seq = ++this.prepareSeq;
+    const route = this.stablecoinRoutes.get(routeId);
+    if (!route) throw new Error('Payment details changed. Review the payment again.');
+    if (amountSats <= 0n) throw new Error('Amount must be greater than zero');
+    const parsed = await sdk.parse(input.trim());
+    if (parsed.tag !== InputType_Tags.CrossChainAddress) throw new Error('This is not a USDC or USDT address');
+
+    const response = await sdk.prepareSendPayment({
+      paymentRequest: PaymentRequest.CrossChain.new({
+        address: parsed.inner[0].address,
+        route,
+        maxSlippageBps: undefined,
+        targetOverpayBps: undefined,
+      }),
+      amount: amountSats,
+      tokenIdentifier: undefined,
+      conversionOptions: undefined,
+      feePolicy: undefined,
+    });
+    const method = response.paymentMethod;
+    // A token source would make the amounts below something other than sats.
+    if (method.tag !== SendPaymentMethod_Tags.CrossChainAddress || response.tokenIdentifier != null) {
+      throw new Error('Could not prepare this payment');
+    }
+    const details = method.inner;
+    const expiresAt = new Date(details.expiresAt);
+    return {
+      ...this.storePrepared(sdk, seq, { standard: response }, {
+        paymentMethod: 'stablecoin',
+        amountSats: details.amountIn,
+        feeSats: details.sourceTransferFeeSats,
+      }),
+      chain: details.route.chain,
+      asset: details.route.asset,
+      estimatedOut: formatUnits(details.estimatedOut, details.route.decimals, 2),
+      expiresAt: Number.isNaN(expiresAt.getTime()) ? new Date(Date.now() + 60_000) : expiresAt,
+    };
   }
 
   /** Pulls `amountSats` from an LNURL-withdraw service into the wallet. */
@@ -1087,6 +1173,8 @@ class BreezServiceImpl {
           maxSats: details.maxWithdrawable / 1000n,
         };
       }
+      case InputType_Tags.CrossChainAddress:
+        return { type: 'stablecoin_address', address: input.inner[0].address };
       case InputType_Tags.LnurlAuth: {
         const details = input.inner[0];
         return { type: 'lnurl_auth', domain: details.domain, action: details.action };

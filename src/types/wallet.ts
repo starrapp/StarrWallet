@@ -155,6 +155,30 @@ export interface ParsedLnurlWithdraw {
   maxSats: bigint;
 }
 
+// An address on another chain (Ethereum family, Solana, Tron) that can be paid in USDC or USDT.
+export interface ParsedStablecoinAddress {
+  type: 'stablecoin_address';
+  address: string;
+}
+
+// One way to pay a stablecoin address: which coin, on which chain.
+export interface StablecoinRoute {
+  id: string;
+  chain: string;
+  asset: string;
+  // Limits on the sats spent, when the provider publishes them.
+  minSats?: bigint;
+  maxSats?: bigint;
+}
+
+export interface StablecoinQuote extends PrepareSendResult {
+  chain: string;
+  asset: string;
+  /** What the recipient gets, as a decimal, e.g. "24.87". An estimate. */
+  estimatedOut: string;
+  expiresAt: Date;
+}
+
 // LNURL-auth: a service asks the wallet to log in.
 export interface ParsedLnurlAuth {
   type: 'lnurl_auth';
@@ -170,6 +194,7 @@ export type ParsedInput =
   | ParsedLnurlPay
   | ParsedLnurlWithdraw
   | ParsedLnurlAuth
+  | ParsedStablecoinAddress
   | { type: 'unknown'; raw: string };
 
 export interface SendRequest {
@@ -181,7 +206,7 @@ export interface SendRequest {
 export interface PrepareSendResult {
   // Identifies the prepared payment that sendPreparedPayment pays
   id: string;
-  paymentMethod: 'lightning' | 'spark_transfer' | 'onchain' | 'lnurl_pay';
+  paymentMethod: 'lightning' | 'spark_transfer' | 'onchain' | 'lnurl_pay' | 'stablecoin';
   amountSats: bigint;
   feeSats: bigint;
   description?: string;

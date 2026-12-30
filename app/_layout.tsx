@@ -90,6 +90,13 @@ function RootLayoutInner() {
             }}
           />
           <Stack.Screen
+            name="send-stablecoin"
+            options={{
+              animation: 'slide_from_bottom',
+              presentation: 'modal',
+            }}
+          />
+          <Stack.Screen
             name="lnurl-withdraw"
             options={{
               animation: 'slide_from_bottom',
