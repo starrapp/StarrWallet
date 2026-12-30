@@ -1,9 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { isBitcoinAddress, readRequest, buildBuyUrl, signQuery, signedBuyUrl } from "../src/sign.js";
+import { isBitcoinAddress, isSolanaAddress, readRequest, buildBuyUrl, signQuery, signedBuyUrl } from "../src/sign.js";
 import worker from "../src/index.js";
 
 const ADDRESS = "bc1p5d7rjq7g6rdk2yhzks9smlaqtedr4dekq08ge8ztwac72sfr9rusxg3297";
+const SOLANA_ADDRESS = "7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU";
 const CONFIG = {
   baseUrl: "https://buy.moonpay.com",
   publishableKey: "pk_test_123",
@@ -29,16 +30,41 @@ test("only mainnet Bitcoin addresses are accepted", () => {
 
 test("request validation", () => {
   assert.deepEqual(readRequest(q(`walletAddress=${ADDRESS}`)), {
-    walletAddress: ADDRESS, fiatCurrency: undefined, fiatAmount: undefined,
+    asset: "btc", walletAddress: ADDRESS, fiatCurrency: undefined, fiatAmount: undefined, cryptoAmount: undefined,
   });
   assert.deepEqual(readRequest(q(`walletAddress=${ADDRESS}&fiatCurrency=usd&fiatAmount=50`)), {
-    walletAddress: ADDRESS, fiatCurrency: "usd", fiatAmount: "50",
+    asset: "btc", walletAddress: ADDRESS, fiatCurrency: "usd", fiatAmount: "50", cryptoAmount: undefined,
   });
+  assert.equal(readRequest(q(`walletAddress=${ADDRESS}&cryptoAmount=0.001`)).cryptoAmount, "0.001");
+  assert.ok(readRequest(q(`walletAddress=${ADDRESS}&cryptoAmount=0`)).error);
+  assert.ok(readRequest(q(`walletAddress=${ADDRESS}&cryptoAmount=1e3`)).error);
+  assert.ok(readRequest(q(`walletAddress=${ADDRESS}&fiatCurrency=usd&fiatAmount=50&cryptoAmount=0.001`)).error);
+  assert.ok(readRequest(q(`walletAddress=${ADDRESS}&asset=eth`)).error);
+  assert.ok(readRequest(q(`walletAddress=${ADDRESS}&asset=constructor`)).error);
   assert.ok(readRequest(q("")).error);
   assert.ok(readRequest(q(`walletAddress=${ADDRESS}&fiatAmount=50`)).error);
   assert.ok(readRequest(q(`walletAddress=${ADDRESS}&fiatCurrency=usd&fiatAmount=1.5`)).error);
   assert.ok(readRequest(q(`walletAddress=${ADDRESS}&fiatCurrency=usd&fiatAmount=-1`)).error);
   assert.ok(readRequest(q(`walletAddress=${ADDRESS}&fiatCurrency=USD`)).error);
+});
+
+test("USDC on Solana purchases", async () => {
+  assert.equal(isSolanaAddress(SOLANA_ADDRESS), true);
+  assert.equal(isSolanaAddress(ADDRESS), false);
+  assert.equal(isSolanaAddress("0xde0B295669a9FD93d5F28D9Ec85E40f4cb697BAe"), false);
+
+  const request = readRequest(q(`asset=usdc_sol&walletAddress=${SOLANA_ADDRESS}&cryptoAmount=50.25`));
+  assert.equal(request.error, undefined);
+  const url = buildBuyUrl(CONFIG, request);
+  assert.equal(url.searchParams.get("currencyCode"), "usdc_sol");
+  assert.equal(url.searchParams.get("walletAddress"), SOLANA_ADDRESS);
+  assert.equal(url.searchParams.get("quoteCurrencyAmount"), "50.25");
+
+  // A Bitcoin address, no amount, or fractions of a cent.
+  assert.ok(readRequest(q(`asset=usdc_sol&walletAddress=${ADDRESS}&cryptoAmount=50`)).error);
+  assert.ok(readRequest(q(`asset=usdc_sol&walletAddress=${SOLANA_ADDRESS}`)).error);
+  assert.ok(readRequest(q(`asset=usdc_sol&walletAddress=${SOLANA_ADDRESS}&cryptoAmount=50.255`)).error);
+  assert.ok(readRequest(q(`asset=btc&walletAddress=${SOLANA_ADDRESS}`)).error);
 });
 
 test("the link carries only our parameters, and the signature covers all of them", async () => {

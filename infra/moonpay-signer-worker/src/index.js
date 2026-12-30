@@ -1,6 +1,7 @@
 // MoonPay link signer for the Starr app.
 //
 // GET /buy-url?walletAddress=<bitcoin address>[&fiatCurrency=usd&fiatAmount=50]
+// GET /buy-url?asset=usdc_sol&walletAddress=<solana deposit address>&cryptoAmount=50.25
 //   -> 200 { "url": "<signed MoonPay buy link>" }
 //
 // MoonPay links that carry a wallet address must be signed with the account's

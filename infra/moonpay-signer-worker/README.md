@@ -6,13 +6,19 @@ Deployed at `https://starr-moonpay-signer.duckr.workers.dev`.
 
 ## What it does
 
-`GET /buy-url?walletAddress=<bitcoin address>&fiatCurrency=usd&fiatAmount=50`
+`GET /buy-url?walletAddress=<address>&...`
 
 | Parameter | Required | Rule |
 |---|---|---|
-| `walletAddress` | yes | A mainnet Bitcoin address |
+| `asset` | no | `btc` (default) or `usdc_sol` |
+| `walletAddress` | yes | A mainnet Bitcoin address for `btc`, a Solana address for `usdc_sol` |
 | `fiatCurrency` | no | Three lowercase letters, such as `usd` |
 | `fiatAmount` | no | A whole number; needs `fiatCurrency` |
+| `cryptoAmount` | for `usdc_sol` | The amount of the asset to buy. USDC takes whole cents. Not together with `fiatAmount` |
+
+**Bitcoin** is delivered on-chain to the wallet's deposit address.
+
+**USDC on Solana** is the faster route, and it works the way the Breez SDK's own MoonPay flow does. The app asks the SDK for a cross-chain receive quote (USDC on Solana in, bitcoin out). The quote gives a Solana deposit address and the USDC amount to send. The app passes both here as `walletAddress` and `cryptoAmount`. The SDK's provider converts the USDC to bitcoin when it arrives. This needs cross-chain receives enabled in the app's SDK config, and USDC on Solana enabled on the MoonPay account.
 
 It answers `{ "url": "<signed MoonPay link>" }`. The app opens that link in the browser.
 
