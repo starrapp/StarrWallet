@@ -275,8 +275,8 @@ export default function SendStablecoinScreen() {
               </Text>
             </View>
             <Text variant="bodySmall" color={colors.text.muted}>
-              The conversion fee is included in what the recipient gets. The final amount follows the bitcoin price
-              when the payment is made.
+              You pay a little more than the amount you entered. The extra covers the conversion fee and small
+              price changes. What the recipient gets follows the bitcoin price when the payment is made.
             </Text>
           </View>
         )}
