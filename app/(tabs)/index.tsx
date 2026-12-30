@@ -69,7 +69,9 @@ const getStyles = (colors: ColorTheme) => StyleSheet.create({
   },
   actionCard: {
     alignItems: 'center',
-    padding: spacing.md,
+    paddingVertical: spacing.md,
+    // Three tiles share a narrow phone: keep the sides tight so labels fit on one line.
+    paddingHorizontal: spacing.xs,
     borderRadius: layout.radius.lg,
     gap: spacing.sm,
   },
@@ -292,7 +294,7 @@ export default function HomeScreen() {
                   <View style={[styles.actionIcon, { backgroundColor: colors.background.tertiary }]}>
                     <Ionicons name="arrow-up" size={24} color={colors.text.primary} />
                   </View>
-                  <Text variant="titleMedium" color={colors.text.primary}>
+                  <Text variant="titleMedium" color={colors.text.primary} numberOfLines={1} adjustsFontSizeToFit>
                     Send
                   </Text>
                 </View>
@@ -303,7 +305,7 @@ export default function HomeScreen() {
                   <View style={[styles.actionIcon, { backgroundColor: 'rgba(255,255,255,0.2)' }]}>
                     <Ionicons name="arrow-down" size={24} color="#FFFFFF" />
                   </View>
-                  <Text variant="titleMedium" color="#FFFFFF">
+                  <Text variant="titleMedium" color="#FFFFFF" numberOfLines={1} adjustsFontSizeToFit>
                     Receive
                   </Text>
                 </View>
@@ -314,7 +316,7 @@ export default function HomeScreen() {
                   <View style={[styles.actionIcon, { backgroundColor: colors.background.tertiary }]}>
                     <Ionicons name="card-outline" size={24} color={colors.text.primary} />
                   </View>
-                  <Text variant="titleMedium" color={colors.text.primary}>
+                  <Text variant="titleMedium" color={colors.text.primary} numberOfLines={1} adjustsFontSizeToFit>
                     Buy
                   </Text>
                 </View>
