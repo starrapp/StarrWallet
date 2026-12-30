@@ -184,6 +184,11 @@ export default function HomeScreen() {
     router.push('/receive');
   };
 
+  const handleBuy = () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    router.push('/buy');
+  };
+
   const styles = getStyles(colors);
   
   // Show error state if initialization failed
@@ -292,6 +297,17 @@ export default function HomeScreen() {
                   </View>
                   <Text variant="titleMedium" color="#FFFFFF">
                     Receive
+                  </Text>
+                </View>
+              </TouchableOpacity>
+
+              <TouchableOpacity style={styles.actionButton} onPress={handleBuy}>
+                <View style={[styles.actionCard, { backgroundColor: colors.background.secondary }]}>
+                  <View style={[styles.actionIcon, { backgroundColor: colors.background.tertiary }]}>
+                    <Ionicons name="card-outline" size={24} color={colors.text.primary} />
+                  </View>
+                  <Text variant="titleMedium" color={colors.text.primary}>
+                    Buy
                   </Text>
                 </View>
               </TouchableOpacity>

@@ -73,6 +73,20 @@ export interface Contact {
   createdAt: Date;
 }
 
+// Quote for a MoonPay purchase delivered as USDC on Solana and converted to
+// bitcoin on arrival (Breez SDK cross-chain receive).
+export interface BuyUsdcQuote {
+  /** Solana address MoonPay must deliver the USDC to. */
+  depositAddress: string;
+  /** USDC to buy, as a decimal with two places, e.g. "50.00". */
+  usdcAmount: string;
+  /** Estimate of what arrives in the wallet. It can move within the slippage tolerance. */
+  expectedSats: bigint;
+  /** Conversion fee as the provider reports it, e.g. "0.25 USDC". */
+  conversionFee?: string;
+  expiresAt: Date;
+}
+
 // Unclaimed on-chain deposit (from Breez listUnclaimedDeposits)
 export interface UnclaimedDeposit {
   txid: string;

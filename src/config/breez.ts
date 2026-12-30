@@ -19,6 +19,10 @@ export const BREEZ_CONFIG = {
   LNURL_DOMAIN: process.env.EXPO_PUBLIC_BREEZ_LNURL_DOMAIN || '',
 };
 
+// Signs MoonPay buy links with Starr's MoonPay account (infra/moonpay-signer-worker).
+export const MOONPAY_SIGNER_URL =
+  process.env.EXPO_PUBLIC_MOONPAY_SIGNER_URL || 'https://starr-moonpay-signer.duckr.workers.dev';
+
 // The LNURL server has no list of blocked names, so the app refuses these.
 export const RESERVED_LIGHTNING_USERNAMES = new Set([
   'admin',

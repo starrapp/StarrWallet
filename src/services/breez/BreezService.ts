@@ -4,6 +4,7 @@ import * as FileSystem from 'expo-file-system';
 import { captureException } from '@/services/logging';
 import type {
   Balance,
+  BuyUsdcQuote,
   Contact,
   LightningPayment,
   Invoice,
@@ -27,6 +28,8 @@ import {
   AesSuccessActionDataResult_Tags,
   Bolt11InvoiceDescription,
   connect,
+  CrossChainFeeMode,
+  CrossChainRouteFilter,
   defaultConfig,
   DepositClaimError_Tags,
   initLogging,
@@ -48,6 +51,7 @@ import {
   Seed,
   SendPaymentMethod_Tags,
   SendPaymentOptions,
+  SparkAsset,
   SdkEvent_Tags,
   SuccessActionProcessed_Tags,
   type BreezSdkInterface,
@@ -137,6 +141,14 @@ export function formatSdkError(err: unknown): string {
     case SdkError_Tags.OptimizationCancelled:
       return 'Optimization was cancelled';
   }
+}
+
+function formatServiceFee(amount: bigint, asset?: string, decimals?: number): string | undefined {
+  if (amount <= 0n) return undefined;
+  if (!decimals) return `${amount} ${asset ?? 'sats'}`;
+  const unit = 10n ** BigInt(decimals);
+  const fraction = (amount % unit).toString().padStart(decimals, '0').replace(/0+$/, '');
+  return `${amount / unit}${fraction ? `.${fraction}` : ''} ${asset ?? ''}`.trim();
 }
 
 function mapContact(contact: SdkContact): Contact {
@@ -244,6 +256,11 @@ class BreezServiceImpl {
 
     sdkConfig.maxDepositClaimFee = this.buildMaxDepositClaimFee(maxDepositClaimFee);
     sdkConfig.lnurlDomain = lnurlDomain || undefined;
+    // Needed to buy bitcoin with MoonPay's faster USDC delivery. The SDK
+    // accepts it on mainnet only.
+    if (network === 'mainnet') {
+      sdkConfig.crossChainConfig = { defaultSlippageBps: undefined, defaultTargetOverpayBps: undefined };
+    }
 
     try {
       initLogging(undefined, {
@@ -358,6 +375,48 @@ class BreezServiceImpl {
       paymentMethod: ReceivePaymentMethod.BitcoinAddress.new({ newAddress: undefined }),
     });
     return response.paymentRequest;
+  }
+
+  /**
+   * A quote to receive USDC on Solana as bitcoin, for a MoonPay purchase.
+   * `usdCents` is what MoonPay buys: the conversion fee comes out of it.
+   */
+  async getBuyUsdcQuote(usdCents: bigint): Promise<BuyUsdcQuote> {
+    const sdk = this.requireSdk();
+    const routes = await sdk.getCrossChainRoutes(
+      CrossChainRouteFilter.Receive.new({ contractAddress: undefined, deliveryMethod: undefined })
+    );
+    const route = routes.find(
+      (r) => r.chain.toLowerCase() === 'solana' && r.asset.toLowerCase() === 'usdc'
+    );
+    if (!route) throw new Error('USDC purchases are not available right now');
+    if (route.decimals < 2) throw new Error('Unexpected USDC route');
+
+    const centUnits = 10n ** BigInt(route.decimals - 2);
+    const response = await sdk.receivePayment({
+      paymentMethod: ReceivePaymentMethod.CrossChain.new({
+        route,
+        amount: usdCents * centUnits,
+        // Always bitcoin, whatever stable balance the wallet may hold.
+        destination: SparkAsset.Bitcoin.new(),
+        feeMode: CrossChainFeeMode.FeesIncluded,
+        maxSlippageBps: undefined,
+        targetOverpayBps: undefined,
+        refundAddress: undefined,
+      }),
+    });
+    const info = response.crossChainInfo;
+    if (!info) throw new Error('No quote was returned');
+
+    // MoonPay buys whole cents, so round the deposit up to one.
+    const depositCents = (info.depositAmount + centUnits - 1n) / centUnits;
+    return {
+      depositAddress: info.depositAddress,
+      usdcAmount: `${depositCents / 100n}.${(depositCents % 100n).toString().padStart(2, '0')}`,
+      expectedSats: info.expectedReceivedAmount,
+      conversionFee: formatServiceFee(info.serviceFeeAmount, info.serviceFeeAsset, info.serviceFeeAssetDecimals),
+      expiresAt: new Date(Number(info.expiresAt) * 1000),
+    };
   }
 
   async getSparkReceiveAddress(): Promise<string> {

@@ -11,7 +11,6 @@ import {
   ActivityIndicator,
   Alert,
   TouchableOpacity,
-  Linking,
 } from 'react-native';
 import { useRouter, useFocusEffect } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -426,27 +425,6 @@ export default function ReceiveScreen() {
                   style={styles.segmentLabel}
                 >
                   Spark
-                </Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={[styles.segmentButton, styles.segmentButtonInactive]}
-                onPress={() => {
-                  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                  Linking.openURL('https://coin.space/buy-bitcoin/').catch((err) => {
-                    console.error('[Receive] Failed to open buy URL:', err);
-                    Alert.alert('Error', 'Unable to open this link.');
-                  });
-                }}
-              >
-                <Ionicons name="card-outline" size={segmentIconSize} color={colors.text.secondary} />
-                <Text
-                  variant="labelMedium"
-                  color={colors.text.secondary}
-                  numberOfLines={2}
-                  align="center"
-                  style={styles.segmentLabel}
-                >
-                  Buy
                 </Text>
               </TouchableOpacity>
             </View>

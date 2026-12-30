@@ -9,6 +9,7 @@ A non-custodial Bitcoin Lightning wallet for iOS and Android.
 - 🔤 **LNURL-Pay** — pay Lightning addresses and LNURL-Pay links
 - 🔗 **Payment links** — pay `lightning:`, `bitcoin:` (BIP 21 / BIP 321) and `starr://send` links from other apps, then go back to the calling app. See [docs/DEEP_LINKS.md](./docs/DEEP_LINKS.md)
 - 👥 **Contacts** — save a Lightning address under a name and pay it again from Send. The SDK stores contacts and syncs them between the wallet's devices; there is no server of ours
+- 💳 **Buy bitcoin** — through Starr's MoonPay account, opened in the browser. The faster route buys USDC that the SDK converts to bitcoin on arrival; the other delivers bitcoin on-chain. Links are signed by `infra/moonpay-signer-worker`
 - 🕓 **History** — payment list with filters, pagination and a detail screen
 - 🗺 **Merchant map** — nearby places that accept Bitcoin, from [BTC Map](https://btcmap.org)
 - 🔐 **Non-custodial** — the 24-word phrase stays in platform secure storage
