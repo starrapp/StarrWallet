@@ -90,6 +90,20 @@ function RootLayoutInner() {
             }}
           />
           <Stack.Screen
+            name="lnurl-withdraw"
+            options={{
+              animation: 'slide_from_bottom',
+              presentation: 'modal',
+            }}
+          />
+          <Stack.Screen
+            name="lnurl-auth"
+            options={{
+              animation: 'slide_from_bottom',
+              presentation: 'modal',
+            }}
+          />
+          <Stack.Screen
             name="contacts"
             options={{
               animation: 'slide_from_bottom',

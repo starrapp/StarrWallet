@@ -43,6 +43,8 @@ import {
   PaymentDetails_Tags,
   PaymentRequest,
   PaymentStatus,
+  LnurlCallbackStatus_Tags,
+  SyncError_Tags,
   PaymentType,
   PrepareLnurlPayRequest,
   ReceivePaymentMethod,
@@ -149,6 +151,11 @@ function formatServiceFee(amount: bigint, asset?: string, decimals?: number): st
   const unit = 10n ** BigInt(decimals);
   const fraction = (amount % unit).toString().padStart(decimals, '0').replace(/0+$/, '');
   return `${amount / unit}${fraction ? `.${fraction}` : ''} ${asset ?? ''}`.trim();
+}
+
+function hostOf(url: string): string {
+  const match = /^[a-z][a-z0-9+.-]*:\/\/([^/?#:]+)/i.exec(url);
+  return match ? match[1].toLowerCase() : url;
 }
 
 function mapContact(contact: SdkContact): Contact {
@@ -333,6 +340,10 @@ class BreezServiceImpl {
       pendingIncoming: 0n,
       pendingOutgoing: 0n,
       lastUpdated: new Date(),
+      syncError: info.lastSyncError
+        ? info.lastSyncError.tag === SyncError_Tags.Network ? 'network' : 'other'
+        : undefined,
+      lastSyncedAt: info.lastSyncedAt != null ? new Date(Number(info.lastSyncedAt) * 1000) : undefined,
     };
   }
 
@@ -558,6 +569,41 @@ class BreezServiceImpl {
       return this.mapParsedInput(parsed, raw);
     } catch {
       return { type: 'unknown', raw };
+    }
+  }
+
+  /** Pulls `amountSats` from an LNURL-withdraw service into the wallet. */
+  async lnurlWithdraw(input: string, amountSats: bigint): Promise<void> {
+    const sdk = this.requireSdk();
+    const parsed = await sdk.parse(input.trim());
+    if (parsed.tag !== InputType_Tags.LnurlWithdraw) throw new Error('This is not a withdrawal code');
+    await sdk.lnurlWithdraw({
+      amountSats,
+      withdrawRequest: parsed.inner[0],
+      completionTimeoutSecs: undefined,
+    });
+  }
+
+  /** Logs in to the service of an LNURL-auth request. The service gets a key made for it alone. */
+  async lnurlAuth(input: string): Promise<void> {
+    const sdk = this.requireSdk();
+    const parsed = await sdk.parse(input.trim());
+    if (parsed.tag !== InputType_Tags.LnurlAuth) throw new Error('This is not a login code');
+    const result = await sdk.lnurlAuth(parsed.inner[0]);
+    if (result.tag === LnurlCallbackStatus_Tags.ErrorStatus) {
+      throw new Error(result.inner.errorDetails.reason || 'The service refused the login');
+    }
+  }
+
+  /** Asks the network what happened to a Lightning payment this wallet sent. */
+  async checkLightningSendStatus(invoice: string): Promise<'completed' | 'pending' | 'failed' | 'not_found'> {
+    const sdk = this.requireSdk();
+    const { status } = await sdk.fetchLightningSendStatus({ invoice });
+    switch (status) {
+      case PaymentStatus.Completed: return 'completed';
+      case PaymentStatus.Pending: return 'pending';
+      case PaymentStatus.Failed: return 'failed';
+      default: return 'not_found';
     }
   }
 
@@ -1029,6 +1075,21 @@ class BreezServiceImpl {
           minSendable: details.payRequest.minSendable,
           maxSendable: details.payRequest.maxSendable,
         };
+      }
+      case InputType_Tags.LnurlWithdraw: {
+        const details = input.inner[0];
+        // The limits are in millisats. Round inward so the amount is always accepted.
+        return {
+          type: 'lnurl_withdraw',
+          domain: hostOf(details.callback),
+          description: details.defaultDescription,
+          minSats: (details.minWithdrawable + 999n) / 1000n,
+          maxSats: details.maxWithdrawable / 1000n,
+        };
+      }
+      case InputType_Tags.LnurlAuth: {
+        const details = input.inner[0];
+        return { type: 'lnurl_auth', domain: details.domain, action: details.action };
       }
       case InputType_Tags.Bip21: {
         const { parsed } = this.payableInput(input, raw);

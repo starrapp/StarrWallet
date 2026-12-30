@@ -82,6 +82,16 @@ export const BalanceCard: React.FC<BalanceCardProps> = ({
       <View style={styles.balanceContainer}>
         <Amount sats={totalBalance} size="lg" color={colors.text.primary} />
         <FiatAmount sats={totalBalance} />
+        {balance?.syncError && (
+          <View style={styles.syncNotice}>
+            <Ionicons name="cloud-offline-outline" size={14} color={colors.status.warning} />
+            <Text variant="bodySmall" color={colors.status.warning} style={styles.syncNoticeText}>
+              {balance.syncError === 'network'
+                ? 'No connection. This balance may be out of date.'
+                : 'Could not update. This balance may be out of date.'}
+            </Text>
+          </View>
+        )}
       </View>
 
       {/* Breakdown */}
@@ -120,6 +130,15 @@ const styles = StyleSheet.create({
   balanceContainer: {
     alignItems: 'flex-start',
     marginBottom: spacing.lg,
+  },
+  syncNotice: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+    marginTop: spacing.sm,
+  },
+  syncNoticeText: {
+    flexShrink: 1,
   },
   breakdown: {
     flexDirection: 'row',

@@ -1,10 +1,12 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { View, ScrollView, StyleSheet, TouchableOpacity, Linking } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { format } from 'date-fns';
 import { useRouter } from 'expo-router';
 import { Button, Card, FiatAmount, Text } from '@/components/ui';
 import { useContactFor } from '@/stores/contactsStore';
+import { useWalletStore } from '@/stores/walletStore';
+import { BreezService, formatSdkError } from '@/services/breez';
 import { useColors } from '@/contexts';
 import { spacing } from '@/theme';
 import { formatSignedAmountStr, formatAmountStr } from '@/utils/format';
@@ -25,6 +27,32 @@ export function PaymentDetailsContent({
   const router = useRouter();
   const contact = useContactFor(payment.recipient);
   const successUrl = payment.successAction?.url;
+
+  // A sent Lightning payment that stays pending: ask the network what happened to it.
+  const canCheckStatus = payment.type === 'send' && payment.status === 'pending' && !!payment.invoice;
+  const [isChecking, setIsChecking] = useState(false);
+  const [checkResult, setCheckResult] = useState<string | null>(null);
+  const checkStatus = async () => {
+    if (isChecking || !payment.invoice) return;
+    setIsChecking(true);
+    setCheckResult(null);
+    try {
+      const status = await BreezService.checkLightningSendStatus(payment.invoice);
+      setCheckResult(
+        {
+          completed: 'The payment arrived. Your history updates in a moment.',
+          pending: 'The payment is still on its way. Nothing more is needed from you.',
+          failed: 'The payment failed. The amount returns to your balance.',
+          not_found: 'The network has no record of this payment.',
+        }[status]
+      );
+      if (status !== 'pending') await useWalletStore.getState().syncNode();
+    } catch (err) {
+      setCheckResult(formatSdkError(err));
+    } finally {
+      setIsChecking(false);
+    }
+  };
 
   const styles = useMemo(
     () =>
@@ -173,6 +201,25 @@ export function PaymentDetailsContent({
               {formattedFee}
             </Text>
             <FiatAmount sats={payment.feeSats} />
+          </>
+        )}
+        {canCheckStatus && (
+          <>
+            <Button
+              title={isChecking ? 'Checking...' : 'Check status'}
+              variant="secondary"
+              size="sm"
+              icon={<Ionicons name="refresh" size={16} color={colors.gold.pure} />}
+              onPress={checkStatus}
+              loading={isChecking}
+              disabled={isChecking}
+              style={{ alignSelf: 'flex-start', marginTop: spacing.sm }}
+            />
+            {checkResult && (
+              <Text variant="bodySmall" color={colors.text.secondary}>
+                {checkResult}
+              </Text>
+            )}
           </>
         )}
         <Text variant="labelMedium" color={colors.text.muted} style={[styles.label, { marginTop: spacing.sm }]}>

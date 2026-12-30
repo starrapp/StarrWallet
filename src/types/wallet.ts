@@ -13,6 +13,9 @@ export interface Balance {
   // Spark SDK does not expose pending incoming/outgoing balances.
   pendingIncoming: bigint;
   pendingOutgoing: bigint;
+  // Set when the latest sync failed, so the balance may be out of date.
+  syncError?: 'network' | 'other';
+  lastSyncedAt?: Date;
   // Last updated timestamp
   lastUpdated: Date;
 }
@@ -143,12 +146,30 @@ export interface ParsedLnurlPay {
   maxSendable: bigint; // millisats
 }
 
+// LNURL-withdraw: a service offers funds for the wallet to pull.
+export interface ParsedLnurlWithdraw {
+  type: 'lnurl_withdraw';
+  domain: string;
+  description: string;
+  minSats: bigint;
+  maxSats: bigint;
+}
+
+// LNURL-auth: a service asks the wallet to log in.
+export interface ParsedLnurlAuth {
+  type: 'lnurl_auth';
+  domain: string;
+  action?: string; // register, login, link or auth
+}
+
 export type ParsedInput =
   | ParsedBolt11
   | ParsedBitcoinAddress
   | ParsedSparkAddress
   | ParsedSparkInvoice
   | ParsedLnurlPay
+  | ParsedLnurlWithdraw
+  | ParsedLnurlAuth
   | { type: 'unknown'; raw: string };
 
 export interface SendRequest {

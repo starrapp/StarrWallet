@@ -111,6 +111,14 @@ export default function SendScreen() {
       try {
         const result = await BreezService.parse(trimmed);
         if (!cancelled) {
+          // These are not payments: each has its own screen.
+          if (result.type === 'lnurl_withdraw' || result.type === 'lnurl_auth') {
+            router.replace({
+              pathname: result.type === 'lnurl_withdraw' ? '/lnurl-withdraw' : '/lnurl-auth',
+              params: { input: trimmed },
+            });
+            return;
+          }
           setParsed(result);
           // The amount a BIP 21 URI asks for.
           if ('amountSats' in result && result.amountSats != null) setAmount(result.amountSats.toString());
@@ -125,7 +133,7 @@ export default function SendScreen() {
       cancelled = true;
       clearTimeout(t);
     };
-  }, [invoice, isInitialized]);
+  }, [invoice, isInitialized, router]);
 
   const handleInvoiceChange = useCallback((text: string) => {
     setInvoice(text);
