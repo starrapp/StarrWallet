@@ -8,6 +8,7 @@ A non-custodial Bitcoin Lightning wallet for iOS and Android.
 - 🔗 **On-chain and Spark** — receive to a Bitcoin address or a Spark address, send to both
 - 🔤 **LNURL-Pay** — pay Lightning addresses and LNURL-Pay links
 - 🔗 **Payment links** — pay `lightning:`, `bitcoin:` (BIP 21 / BIP 321) and `starr://send` links from other apps, then go back to the calling app. See [docs/DEEP_LINKS.md](./docs/DEEP_LINKS.md)
+- 👥 **Contacts** — save a Lightning, Bitcoin or Spark address under a name and pay it again from Send. Contacts stay on the device; there is no server
 - 🕓 **History** — payment list with filters, pagination and a detail screen
 - 🗺 **Merchant map** — nearby places that accept Bitcoin, from [BTC Map](https://btcmap.org)
 - 🔐 **Non-custodial** — the 24-word phrase stays in platform secure storage

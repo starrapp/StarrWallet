@@ -21,6 +21,7 @@ import { Text, Input } from '@/components/ui';
 import { ContentColumn } from '@/components';
 import type { BitcoinUnit, FiatCurrency, MaxDepositClaimFeeSetting } from '@/types/wallet';
 import { useWalletStore } from '@/stores/walletStore';
+import { useContactsStore } from '@/stores/contactsStore';
 import { BREEZ_CONFIG } from '@/config';
 import { useTheme, useColors } from '@/contexts';
 import { spacing, layout } from '@/theme';
@@ -82,6 +83,7 @@ export default function SettingsScreen() {
   const router = useRouter();
   const { isTabletWidth } = useResponsive();
   const { settings, updateSettings, lightningAddress, isLoadingLightningAddress } = useWalletStore();
+  const contactCount = useContactsStore((s) => s.contacts.length);
   const { mode: themeMode, setMode: setThemeMode, isDark } = useTheme();
   const colors = useColors();
   const styles = useMemo(() => createSettingsStyles(colors), [colors]);
@@ -185,6 +187,18 @@ export default function SettingsScreen() {
                 title="Theme"
                 subtitle={themeMode === 'system' ? 'System' : themeMode === 'dark' ? 'Dark' : 'Light'}
                 onPress={() => setShowThemeModal(true)}
+              />
+            </View>
+
+            <View style={styles.section}>
+              <Text variant="labelMedium" color={colors.text.muted} style={styles.sectionLabel}>
+              Send
+              </Text>
+              <SettingsItem
+                icon="people"
+                title="Contacts"
+                subtitle={contactCount === 0 ? 'None saved' : contactCount === 1 ? '1 contact' : `${contactCount} contacts`}
+                onPress={() => router.push('/contacts')}
               />
             </View>
 

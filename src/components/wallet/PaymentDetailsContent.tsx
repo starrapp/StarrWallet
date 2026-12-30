@@ -2,7 +2,9 @@ import React, { useMemo } from 'react';
 import { View, ScrollView, StyleSheet, TouchableOpacity, Linking } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { format } from 'date-fns';
-import { Card, FiatAmount, Text } from '@/components/ui';
+import { useRouter } from 'expo-router';
+import { Button, Card, FiatAmount, Text } from '@/components/ui';
+import { useContactFor } from '@/stores/contactsStore';
 import { useColors } from '@/contexts';
 import { spacing } from '@/theme';
 import { formatSignedAmountStr, formatAmountStr } from '@/utils/format';
@@ -20,6 +22,8 @@ export function PaymentDetailsContent({
   contentContainerStyle,
 }: PaymentDetailsContentProps) {
   const colors = useColors();
+  const router = useRouter();
+  const contact = useContactFor(payment.recipient);
   const successUrl = payment.successAction?.url;
 
   const styles = useMemo(
@@ -107,9 +111,24 @@ export function PaymentDetailsContent({
             <Text variant="labelMedium" color={colors.text.muted} style={[styles.label, { marginTop: spacing.sm }]}>
               To
             </Text>
-            <Text variant="bodyMedium" color={colors.text.primary}>
+            {contact && (
+              <Text variant="bodyMedium" color={colors.text.primary}>
+                {contact.name}
+              </Text>
+            )}
+            <Text variant="bodyMedium" color={contact ? colors.text.secondary : colors.text.primary}>
               {payment.recipient}
             </Text>
+            {!contact && (
+              <Button
+                title="Save as contact"
+                variant="ghost"
+                size="sm"
+                icon={<Ionicons name="person-add" size={16} color={colors.gold.pure} />}
+                onPress={() => router.push({ pathname: '/contact-edit', params: { address: payment.recipient! } })}
+                style={{ alignSelf: 'flex-start' }}
+              />
+            )}
           </>
         )}
         {payment.comment && (

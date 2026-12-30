@@ -29,6 +29,7 @@ import { spacing } from '@/theme';
 import { useResponsive } from '@/hooks';
 import { formatAmountStr, formatSats, msatToSatCeil } from '@/utils/format';
 import { beginPayment, endPayment, hasPendingSend } from '@/stores/sendStore';
+import { useContactFor } from '@/stores/contactsStore';
 import { safeReturnUrl } from '@/utils/deepLink';
 import type { ParsedInput, PrepareSendResult, ParsedBolt11, ParsedLnurlPay, SendRequest } from '@/types/wallet';
 
@@ -54,6 +55,18 @@ function recipientOf(parsed: ParsedInput | null): string | undefined {
       return parsed.payee;
     case 'lnurl_pay':
       return parsed.address ?? parsed.domain;
+  }
+  return undefined;
+}
+
+// A destination that can be paid again, so it can be saved as a contact.
+function reusableAddressOf(parsed: ParsedInput | null): string | undefined {
+  switch (parsed?.type) {
+    case 'bitcoin_address':
+    case 'spark_address':
+      return parsed.address;
+    case 'lnurl_pay':
+      return parsed.address;
   }
   return undefined;
 }
@@ -143,6 +156,9 @@ export default function SendScreen() {
   const typeLabel = parsed?.type === 'lnurl_pay' && parsed.address
     ? 'Lightning address'
     : parsed && (PAYMENT_TYPE_LABELS[parsed.type] ?? parsed.type);
+
+  const reusableAddress = isParsing ? undefined : reusableAddressOf(parsed);
+  const contact = useContactFor(reusableAddress);
 
   const commentAllowed = parsed?.type === 'lnurl_pay' ? parsed.commentAllowed : 0;
   const sentComment = commentAllowed > 0 ? comment : '';
@@ -314,7 +330,8 @@ export default function SendScreen() {
         },
         scrollView: { flex: 1 },
         scrollContent: { flexGrow: 1, padding: spacing.lg, gap: spacing.md },
-        scanButton: { marginTop: spacing.sm },
+        inputActions: { flexDirection: 'row', gap: spacing.sm, marginTop: spacing.sm },
+        inputAction: { flex: 1 },
         invoiceCard: { padding: spacing.md, gap: spacing.sm },
         invoiceRow: { gap: spacing.xxs },
         amountDisplay: { alignItems: 'center', padding: spacing.lg, gap: spacing.xs },
@@ -386,14 +403,24 @@ export default function SendScreen() {
             />
 
             {/* Scan button */}
-            <Button
-              title="Scan QR Code"
-              variant="secondary"
-              size="md"
-              icon={<Ionicons name="scan" size={20} color={colors.gold.pure} />}
-              onPress={() => router.push('/scan')}
-              style={styles.scanButton}
-            />
+            <View style={styles.inputActions}>
+              <Button
+                title="Scan QR Code"
+                variant="secondary"
+                size="md"
+                icon={<Ionicons name="scan" size={20} color={colors.gold.pure} />}
+                onPress={() => router.push('/scan')}
+                style={styles.inputAction}
+              />
+              <Button
+                title="Contacts"
+                variant="secondary"
+                size="md"
+                icon={<Ionicons name="people" size={20} color={colors.gold.pure} />}
+                onPress={() => router.push('/contacts')}
+                style={styles.inputAction}
+              />
+            </View>
 
             {/* Parsed type + details */}
             {isParsing && (
@@ -404,6 +431,12 @@ export default function SendScreen() {
             )}
             {parsed && !isParsing && (
               <Card variant="default" style={styles.invoiceCard}>
+                {contact && (
+                  <View style={styles.invoiceRow}>
+                    <Text variant="labelMedium" color={colors.text.muted}>Contact</Text>
+                    <Text variant="bodyMedium" color={colors.text.primary}>{contact.name}</Text>
+                  </View>
+                )}
                 <View style={styles.invoiceRow}>
                   <Text variant="labelMedium" color={colors.text.muted}>
                     Type
@@ -488,6 +521,15 @@ export default function SendScreen() {
                     </View>
                   </>
                 )}
+                {reusableAddress && !contact && !showConfirm && (
+                  <Button
+                    title="Save as contact"
+                    variant="ghost"
+                    size="sm"
+                    icon={<Ionicons name="person-add" size={16} color={colors.gold.pure} />}
+                    onPress={() => router.push({ pathname: '/contact-edit', params: { address: reusableAddress } })}
+                  />
+                )}
               </Card>
             )}
 
@@ -525,6 +567,12 @@ export default function SendScreen() {
                   <Text variant="bodyMedium" color={colors.text.secondary}>Method</Text>
                   <Text variant="bodyMedium" color={colors.text.primary}>{typeLabel}</Text>
                 </View>
+                {contact && (
+                  <View style={styles.invoiceRow}>
+                    <Text variant="bodyMedium" color={colors.text.secondary}>Contact</Text>
+                    <Text variant="bodyMedium" color={colors.text.primary}>{contact.name}</Text>
+                  </View>
+                )}
                 {recipientOf(parsed) && (
                   <View style={styles.invoiceRow}>
                     <Text variant="bodyMedium" color={colors.text.secondary}>To</Text>

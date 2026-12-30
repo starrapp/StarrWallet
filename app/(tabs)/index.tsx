@@ -22,6 +22,7 @@ import { ContentColumn } from '@/components';
 import { BalanceCard } from '@/components/wallet';
 import { useWalletStore } from '@/stores/walletStore';
 import { useWalletSession } from '@/stores/walletSession';
+import { useContactFor } from '@/stores/contactsStore';
 import { useColors } from '@/contexts';
 import { spacing, layout } from '@/theme';
 import { useResponsive } from '@/hooks';
@@ -342,6 +343,8 @@ const PaymentItem: React.FC<{ payment: LightningPayment; currency: BitcoinUnit }
   const isReceive = payment.type === 'receive';
   const styles = getStyles(colors);
   const formattedAmount = formatSignedAmountStr(payment.amountSats, isReceive ? '+' : '-', currency);
+  const contact = useContactFor(payment.recipient);
+  const title = contact?.name || payment.description || (isReceive ? 'Received' : 'Sent');
 
   const handlePress = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -354,7 +357,7 @@ const PaymentItem: React.FC<{ payment: LightningPayment; currency: BitcoinUnit }
       onPress={handlePress}
       activeOpacity={0.7}
       accessibilityRole="button"
-      accessibilityLabel={`${isReceive ? 'Received' : 'Sent'} ${payment.description ?? ''}, ${formattedAmount}`}
+      accessibilityLabel={`${isReceive ? 'Received' : 'Sent'} ${contact?.name ?? payment.description ?? ''}, ${formattedAmount}`}
     >
       <View style={[
         styles.paymentIcon,
@@ -368,7 +371,7 @@ const PaymentItem: React.FC<{ payment: LightningPayment; currency: BitcoinUnit }
       </View>
       <View style={styles.paymentDetails}>
         <Text variant="titleSmall" numberOfLines={1} color={colors.text.primary}>
-          {payment.description || (isReceive ? 'Received' : 'Sent')}
+          {title}
         </Text>
         <Text variant="bodySmall" color={colors.text.muted}>
           {formatDistanceToNow(payment.timestamp, { addSuffix: true })}

@@ -19,6 +19,7 @@ import { Text, FiatAmount } from '@/components/ui';
 import { layout, spacing } from '@/theme';
 import { useColors } from '@/contexts';
 import { useWalletStore } from '@/stores/walletStore';
+import { useContactFor } from '@/stores/contactsStore';
 import type { LightningPayment } from '@/types/wallet';
 import { formatSignedAmount } from '@/utils/format';
 
@@ -122,6 +123,7 @@ const TransactionItem: React.FC<TransactionItemProps> = ({
   onPress,
 }) => {
   const colors = useColors();
+  const contact = useContactFor(transaction.recipient);
   const isReceive = transaction.type === 'receive';
   const isPending = transaction.status === 'pending';
   const isFailed = transaction.status === 'failed';
@@ -166,7 +168,7 @@ const TransactionItem: React.FC<TransactionItemProps> = ({
       {/* Details */}
       <View style={styles.transactionDetails}>
         <Text variant="titleSmall" numberOfLines={1} color={colors.text.primary}>
-          {transaction.comment || transaction.description || (isReceive ? 'Received' : 'Sent')}
+          {contact?.name || transaction.comment || transaction.description || (isReceive ? 'Received' : 'Sent')}
         </Text>
         <View style={styles.transactionMeta}>
           <Text variant="bodySmall" color={colors.text.muted}>

@@ -41,6 +41,7 @@ import {
 } from '@/services/keychain';
 import { BreezService, formatSdkError } from '@/services/breez/BreezService';
 import { useWalletStore } from './walletStore';
+import { useContactsStore } from './contactsStore';
 
 /** What the gate should be showing. The only part screens read. */
 export type SessionStatus =
@@ -230,6 +231,8 @@ export const useWalletSession = create<WalletSessionState>()((set, get) => {
         try {
           await BreezService.shutdown();
           await KeychainService.clearAllData();
+          // Contacts belong to the removed wallet's owner.
+          useContactsStore.getState().clear();
         } catch (error) {
           // Staying locked is the only safe outcome: the seed may still be on
           // the device.

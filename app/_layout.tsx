@@ -83,6 +83,20 @@ function RootLayoutInner() {
             }}
           />
           <Stack.Screen
+            name="contacts"
+            options={{
+              animation: 'slide_from_bottom',
+              presentation: 'modal',
+            }}
+          />
+          <Stack.Screen
+            name="contact-edit"
+            options={{
+              animation: 'slide_from_bottom',
+              presentation: 'modal',
+            }}
+          />
+          <Stack.Screen
             name="payment/[id]"
             options={{
               animation: 'slide_from_right',
