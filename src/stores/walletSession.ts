@@ -43,6 +43,7 @@ import { BreezService, formatSdkError } from '@/services/breez/BreezService';
 import { useWalletStore } from './walletStore';
 import { useContactsStore } from './contactsStore';
 import { usePosStore } from './posStore';
+import { useChatStore } from './chatStore';
 
 /** What the gate should be showing. The only part screens read. */
 export type SessionStatus =
@@ -122,6 +123,8 @@ export const useWalletSession = create<WalletSessionState>()((set, get) => {
       authPending = true;
       appActive = false;
       set({ status: 'locked', message: null });
+      // The chat key leaves memory with the lock; unlock starts chat again.
+      useChatStore.getState().stop();
     },
 
     resume: () => {
@@ -236,6 +239,7 @@ export const useWalletSession = create<WalletSessionState>()((set, get) => {
           useContactsStore.getState().clear();
           // The point of sale items and sales are stored on this device, so this erases them.
           usePosStore.getState().clear();
+          useChatStore.getState().clear();
         } catch (error) {
           // Staying locked is the only safe outcome: the seed may still be on
           // the device.

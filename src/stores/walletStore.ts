@@ -10,6 +10,7 @@ import { persist, createJSONStorage } from 'zustand/middleware';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useContactsStore } from './contactsStore';
 import { usePosStore } from './posStore';
+import { useChatStore } from './chatStore';
 import { BreezService, formatSdkError } from '@/services/breez';
 import { captureException } from '@/services/logging';
 import { BREEZ_CONFIG } from '@/config';
@@ -176,6 +177,11 @@ export const useWalletStore = create<WalletState>()(persist(
 
         useContactsStore.getState().load().catch((err) => {
           console.error('[WalletStore] Failed to load contacts:', err);
+        });
+
+        // Chat runs on its own connections and must not hold up the wallet.
+        useChatStore.getState().start(mnemonic).catch((err) => {
+          console.error('[WalletStore] Failed to start chat:', err);
         });
 
         // Fetch BTC price in background (non-blocking)
@@ -455,6 +461,7 @@ export const useWalletStore = create<WalletState>()(persist(
       useContactsStore.getState().clear();
       // Items and sales belong to the wallet that is going away.
       usePosStore.getState().clear();
+      useChatStore.getState().clear();
       set({ ...initialWalletState });
     },
 

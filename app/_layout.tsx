@@ -110,6 +110,21 @@ function RootLayoutInner() {
               presentation: 'modal',
             }}
           />
+          <Stack.Screen name="chat/[pubkey]" />
+          <Stack.Screen
+            name="chat-new"
+            options={{
+              animation: 'slide_from_bottom',
+              presentation: 'modal',
+            }}
+          />
+          <Stack.Screen
+            name="chat-id"
+            options={{
+              animation: 'slide_from_bottom',
+              presentation: 'modal',
+            }}
+          />
           <Stack.Screen
             name="contacts"
             options={{

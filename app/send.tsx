@@ -14,6 +14,7 @@ import {
   ActivityIndicator,
   Linking,
 } from 'react-native';
+import { parseChatId } from '@/services/nostr/core';
 import { useRouter, useRoute } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
@@ -109,6 +110,12 @@ export default function SendScreen() {
     let cancelled = false;
     const t = setTimeout(async () => {
       try {
+        // A chat ID is not a payment. (A Nostr address is left alone: it looks like a Lightning address.)
+        const chatId = /^(nostr:)?(npub1|nprofile1)/i.test(trimmed) ? parseChatId(trimmed) : null;
+        if (chatId?.type === 'pubkey') {
+          if (!cancelled) router.replace({ pathname: '/chat/[pubkey]', params: { pubkey: chatId.pubkey } });
+          return;
+        }
         const result = await BreezService.parse(trimmed);
         if (!cancelled) {
           // These are not payments: each has its own screen.

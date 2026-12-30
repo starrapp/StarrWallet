@@ -16,6 +16,9 @@ import { Button, Text, Input } from '@/components/ui';
 import { BreezService, formatSdkError } from '@/services/breez';
 import { useWalletStore } from '@/stores/walletStore';
 import { useContactsStore } from '@/stores/contactsStore';
+import { useChatStore } from '@/stores/chatStore';
+import { ChatService } from '@/services/nostr/ChatService';
+import { npubOf } from '@/services/nostr/core';
 import { useColors } from '@/contexts';
 import { spacing } from '@/theme';
 import { useResponsive } from '@/hooks';
@@ -52,6 +55,11 @@ export default function ContactEditScreen() {
 
   const [name, setName] = useState(existing?.name ?? '');
   const [address, setAddress] = useState(existing?.address ?? params.address ?? '');
+  const savedChatId = useChatStore((s) =>
+    existing ? s.contactChatIds[existing.address.trim().toLowerCase()] : undefined
+  );
+  const [chatId, setChatId] = useState(savedChatId ? npubOf(savedChatId) : '');
+  const [chatIdError, setChatIdError] = useState<string | null>(null);
   const [nameError, setNameError] = useState<string | null>(null);
   const [addressError, setAddressError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
@@ -74,8 +82,21 @@ export default function ContactEditScreen() {
         setAddressError(checked.error);
         return;
       }
+      // The chat ID is optional. Check it before anything is saved.
+      let chatPeer: string | null = null;
+      if (chatId.trim()) {
+        try {
+          chatPeer = (await ChatService.resolveChatId(chatId)).pubkey;
+        } catch (err) {
+          setChatIdError(err instanceof Error ? err.message : 'This chat ID could not be read.');
+          return;
+        }
+      }
       if (existing) await updateContact(existing.id, trimmedName, checked.address);
       else await addContact(trimmedName, checked.address);
+      const { setContactChatId } = useChatStore.getState();
+      if (existing && existing.address !== checked.address) setContactChatId(existing.address, null);
+      setContactChatId(checked.address, chatPeer);
       router.back();
     } catch (err) {
       setAddressError(formatSdkError(err));
@@ -93,7 +114,10 @@ export default function ContactEditScreen() {
         style: 'destructive',
         onPress: () => {
           removeContact(existing.id)
-            .then(() => router.back())
+            .then(() => {
+              useChatStore.getState().setContactChatId(existing.address, null);
+              router.back();
+            })
             .catch((err) => Alert.alert('Could not delete contact', formatSdkError(err)));
         },
       },
@@ -167,6 +191,19 @@ export default function ContactEditScreen() {
               keyboardType="email-address"
               leftIcon={<Ionicons name="flash" size={20} color={colors.text.muted} />}
               error={addressError || undefined}
+            />
+            <Input
+              label="Chat ID (optional)"
+              placeholder="npub1… or name@domain"
+              value={chatId}
+              onChangeText={(text) => {
+                setChatId(text);
+                setChatIdError(null);
+              }}
+              autoCapitalize="none"
+              autoCorrect={false}
+              leftIcon={<Ionicons name="chatbubble-outline" size={20} color={colors.text.muted} />}
+              error={chatIdError || undefined}
             />
             <Button
               title={isSaving ? 'Checking...' : 'Save'}

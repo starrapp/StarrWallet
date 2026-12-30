@@ -7,6 +7,7 @@
 import { useMemo } from 'react';
 import { Tabs, useRouter } from 'expo-router';
 import { View, StyleSheet, Pressable } from 'react-native';
+import { useUnreadTotal } from '@/stores/chatStore';
 import { Ionicons } from '@expo/vector-icons';
 import { BlurView } from 'expo-blur';
 import * as Haptics from 'expo-haptics';
@@ -19,6 +20,7 @@ export default function TabLayout() {
   const colors = useColors();
   const { isDark } = useTheme();
   const { isTabletWidth } = useResponsive();
+  const unreadChats = useUnreadTotal();
   const styles = useMemo(
     () =>
       StyleSheet.create({
@@ -126,6 +128,17 @@ export default function TabLayout() {
             Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
             router.push('/scan');
           },
+        }}
+      />
+      <Tabs.Screen
+        name="chat"
+        options={{
+          title: 'Chat',
+          tabBarBadge: unreadChats > 0 ? (unreadChats > 99 ? '99+' : unreadChats) : undefined,
+          tabBarBadgeStyle: { backgroundColor: colors.gold.pure, color: colors.background.primary },
+          tabBarIcon: ({ color, size }) => (
+            <Ionicons name="chatbubbles" size={size} color={color as string} />
+          ),
         }}
       />
       <Tabs.Screen

@@ -11,7 +11,7 @@
     "build:android": "eas build --platform android",
     "build:ios": "eas build --platform ios",
     "lint": "eslint .",
-    "test": "node --experimental-strip-types --test src/utils/pos.test.mjs"
+    "test": "node --experimental-strip-types --test src/utils/pos.test.mjs src/services/nostr/core.test.mjs src/services/nostr/ChatService.test.mjs"
   },
   "dependencies": {
     "@breeztech/breez-sdk-spark-react-native": "^0.32.0",
@@ -43,6 +43,7 @@
     "expo-splash-screen": "~58.0.10",
     "expo-status-bar": "~58.0.3",
     "expo-system-ui": "~58.0.6",
+    "nostr-tools": "^2.27.0",
     "react": "19.3.0",
     "react-native": "0.88.0",
     "react-native-gesture-handler": "~3.3.0",

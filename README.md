@@ -13,6 +13,7 @@ A non-custodial Bitcoin Lightning wallet for iOS and Android.
 - 🎟️ **LNURL-withdraw and LNURL-auth** — scan a code to collect funds from a service, or to log in to a website with the wallet
 - 💵 **Send USDC or USDT** — pay an Ethereum-family, Solana or Tron address from the bitcoin balance; the SDK's provider converts and delivers it
 - 🏪 **Point of sale** — in Settings: saved items, a custom amount, an optional tip step, a Lightning invoice the customer scans, and a sales history kept on the device
+- 💬 **Chat** — private, end-to-end encrypted messages over Nostr (NIP-17). The chat identity comes from the recovery phrase; public relays carry the messages and there is no server of ours. No push notifications
 - 🕓 **History** — payment list with filters, pagination and a detail screen
 - 🗺 **Merchant map** — nearby places that accept Bitcoin, from [BTC Map](https://btcmap.org)
 - 🔐 **Non-custodial** — the 24-word phrase stays in platform secure storage

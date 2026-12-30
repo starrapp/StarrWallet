@@ -11,6 +11,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { ContentColumn } from '@/components';
 import { Button, Text } from '@/components/ui';
+import { useChatStore } from '@/stores/chatStore';
 import { useContactsStore, type Contact } from '@/stores/contactsStore';
 import { openSend } from '@/stores/sendStore';
 import { useColors } from '@/contexts';
@@ -69,6 +70,8 @@ export default function ContactsScreen() {
     [colors]
   );
 
+  const chatIds = useChatStore((st) => st.contactChatIds);
+
   const renderItem = ({ item }: { item: Contact }) => (
     <View style={styles.row}>
       <TouchableOpacity
@@ -91,6 +94,21 @@ export default function ContactsScreen() {
           </Text>
         </View>
       </TouchableOpacity>
+      {chatIds[item.address.trim().toLowerCase()] && (
+        <TouchableOpacity
+          style={styles.edit}
+          onPress={() =>
+            router.push({
+              pathname: '/chat/[pubkey]',
+              params: { pubkey: chatIds[item.address.trim().toLowerCase()] },
+            })
+          }
+          accessibilityRole="button"
+          accessibilityLabel={`Message ${item.name}`}
+        >
+          <Ionicons name="chatbubble-outline" size={20} color={colors.gold.pure} />
+        </TouchableOpacity>
+      )}
       <TouchableOpacity
         style={styles.edit}
         onPress={() => router.push({ pathname: '/contact-edit', params: { id: item.id } })}
